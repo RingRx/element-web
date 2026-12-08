@@ -1,39 +1,58 @@
-# RingRx Chat — desktop variants
+# RingRx Chat — desktop build configuration
 
 Our build configuration for Element Desktop, in the same shape as upstream's
 `element.io/release/`. Strategy: `ringrx_cookbook_deb/ringrx_matrix/CLIENT_FORK_STRATEGY.md`
 (C55). Checklist: `CLIENT_BRANDING.md`.
 
-| Variant | Server | Web client | Updates |
-|---|---|---|---|
-| `dev/` | `dev.ringrx.com` | `https://matrix.dev.ringrx.com/` | off (no `update_base_url` yet) |
-
-Add a variant per environment (for example `production/`) when that stack exists. Never
-build with `element.io/release`: its `update_base_url` would replace our build with
-Element's.
+**This repo holds no host or server names.** They are converge-time variables: Chef sets
+them per stack (`matrix_attributes.server_name`, `matrix_domain`) and renders them into the
+web client's `config.json` (`ringrx_matrix/templates/element/config.json.erb`). Desktop
+takes them from that rendered file when it is packed, so Web and Desktop always agree.
 
 ## Files
 
-- `build.json` — the identity, read by `electron-builder.ts` through `VARIANT_PATH`:
-  `appId` `com.ringrx.chat`, `productName` "RingRx Chat", and the link scheme
-  `com.ringrx.chat`.
-- `config.json` — the app config, packed into `webapp.asar` with the web bundle.
+- `release/build.json`: the identity, read by `electron-builder.ts` through
+  `VARIANT_PATH`: `appId` `com.ringrx.chat`, `productName` "RingRx Chat", and the link
+  scheme `com.ringrx.chat`. The same for every environment.
+- `release/config.json`: the environment-neutral app config (brand, theme, logos, links,
+  OAuth client metadata, calls). It must not set `default_server_config`,
+  `default_server_name`, `default_hs_url` or `web_base_url`.
+- `apply-env.mjs`: copies the environment keys from a Chef-rendered `config.json` onto
+  `release/config.json`:
+
+  | Key | Required | Rendered by Chef from |
+  |---|---|---|
+  | `default_server_config` | yes | `server_name`, `matrix_domain` |
+  | `web_base_url` | yes | `matrix_domain` (MAS shows the logo from here) |
+  | `room_directory` | no | `element_room_directory_servers` or `server_name` |
+  | `enable_presence_by_hs_url` | no | `matrix_domain` |
+
+  Every other key comes from `release/config.json`, so the template's older keys (Jitsi,
+  Element Call URL, map style) never reach Desktop.
 
 ## Build
 
 Build the web app from this repo; do **not** use `pnpm run fetch`, which downloads Element's
 released bundle (stock Element) instead of ours. Same steps as upstream's
-`.github/workflows/build_desktop_prepare.yaml` with a local web build:
+`.github/workflows/build_desktop_prepare.yaml` with a local web build. One installer per
+stack; `<matrix_domain>` is that stack's web client host:
 
 ```
 pnpm install --frozen-lockfile
 pnpm --filter element-web build                 # -> apps/web/webapp
 cd apps/desktop
 rm -rf webapp && cp -r ../web/webapp webapp
-cp ringrx/dev/config.json webapp/config.json
+node ringrx/apply-env.mjs ringrx/release/config.json \
+    https://<matrix_domain>/config.json webapp/config.json
 pnpm run asar-webapp                            # -> webapp.asar
-VARIANT_PATH=ringrx/dev/build.json pnpm run build   # -> dist/
+VARIANT_PATH=ringrx/release/build.json pnpm run build   # -> dist/
 ```
+
+The second argument can also be a file (for example the template rendered by Chef in CI).
+The script stops if a required key is missing.
+
+Never build with `element.io/release`: its `update_base_url` would replace our build with
+Element's.
 
 ## Why the scheme and `oidc_metadata` belong together
 
@@ -42,25 +61,26 @@ scheme is the reverse DNS of the `client_uri` host or of a subdomain of it. Stoc
 uses `io.element.desktop` with `client_uri` `https://element.io`. We use `com.ringrx.chat`
 with `client_uri` `https://ringrx.com`, so MAS's consent screen shows RingRx Chat, its
 logo (`web_base_url` + `vector-icons/1024.png`) and RingRx's terms. Change one only with
-the other, or login fails at client registration.
+the other, or login fails at client registration. Both are company identity, not
+environment names, so they stay in `release/`.
 
 ## Assets this config expects (the `[ringrx] assets` commit)
 
 Under `apps/web/res/` (webpack copies `themes/**` and `vector-icons/**` into the bundle):
 
-- `themes/ringrx/img/logos/ringrx-logo.png` — sign-in header logo
-- `themes/ringrx/img/backgrounds/portal-bg.jpg` — sign-in background (check the stock
+- `themes/ringrx/img/logos/ringrx-logo.png`: sign-in header logo
+- `themes/ringrx/img/backgrounds/portal-bg.jpg`: sign-in background (check the stock
   photo licence: `CLIENT_BRANDING.md` open item 3)
-- `themes/ringrx/fonts/rubik-latin-{300,400,500}.woff2` — from the portal
+- `themes/ringrx/fonts/rubik-latin-{300,400,500}.woff2`: from the portal
   (`ringrx_portal/v2/public/fonts/`)
-- `vector-icons/*.png` — the RingRx mark at each size (also the logo MAS shows)
+- `vector-icons/*.png`: the RingRx mark at each size (also the logo MAS shows)
 
 ## Web
 
-Element Web reads `config.json` at runtime; the cookbook renders it per stack
-(`ringrx_matrix/templates/element/config.json.erb`). Keep its branding, theme, links,
-`element_call` and integrations keys equal to `dev/config.json`. Web needs no
-`oidc_metadata`: its `client_uri` is its own origin.
+Element Web reads `config.json` at runtime, rendered by Chef on each stack. Keep the
+template's branding, theme, links, `element_call` and integrations keys equal to
+`release/config.json` (`CLIENT_FORK_STRATEGY.md` §8 item 9). Web needs no `oidc_metadata`:
+its `client_uri` is its own origin.
 
 ## Not done by config
 

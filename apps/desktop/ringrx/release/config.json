@@ -1,36 +1,49 @@
 {
-    "default_server_name": "dev.ringrx.com",
     "disable_custom_urls": false,
     "disable_guests": true,
     "disable_3pid_login": false,
     "disable_login_language_selector": false,
     "force_verification": true,
-
     "brand": "RingRx Chat",
-    "web_base_url": "https://matrix.dev.ringrx.com/",
     "branding": {
         "logo_link_url": "https://ringrx.com",
         "auth_header_logo_url": "themes/ringrx/img/logos/ringrx-logo.png",
         "welcome_background_url": "themes/ringrx/img/backgrounds/portal-bg.jpg",
         "auth_footer_links": [
-            { "text": "RingRx", "url": "https://ringrx.com" },
-            { "text": "Support", "url": "https://support.ringrx.com/" },
-            { "text": "Privacy", "url": "https://ringrx.com/privacy-policy/" },
-            { "text": "Terms", "url": "https://ringrx.com/terms-of-service/" }
+            {
+                "text": "RingRx",
+                "url": "https://ringrx.com"
+            },
+            {
+                "text": "Support",
+                "url": "https://support.ringrx.com/"
+            },
+            {
+                "text": "Privacy",
+                "url": "https://ringrx.com/privacy-policy/"
+            },
+            {
+                "text": "Terms",
+                "url": "https://ringrx.com/terms-of-service/"
+            }
         ]
     },
-
     "oidc_metadata": {
         "client_uri": "https://ringrx.com",
         "tos_uri": "https://ringrx.com/terms-of-service/",
         "policy_uri": "https://ringrx.com/privacy-policy/"
     },
     "terms_and_conditions_links": [
-        { "text": "Terms of Service", "url": "https://ringrx.com/terms-of-service/" },
-        { "text": "Privacy Policy", "url": "https://ringrx.com/privacy-policy/" }
+        {
+            "text": "Terms of Service",
+            "url": "https://ringrx.com/terms-of-service/"
+        },
+        {
+            "text": "Privacy Policy",
+            "url": "https://ringrx.com/privacy-policy/"
+        }
     ],
     "privacy_policy_url": "https://ringrx.com/privacy-policy/",
-
     "help_url": "https://support.ringrx.com/",
     "help_encryption_url": "https://support.ringrx.com/",
     "help_key_storage_url": "https://support.ringrx.com/",
@@ -38,7 +51,6 @@
         "existing_issues_url": "https://support.ringrx.com/",
         "new_issue_url": "https://support.ringrx.com/submit-a-ticket/"
     },
-
     "desktop_builds": {
         "available": false
     },
@@ -50,26 +62,19 @@
         "android": "",
         "fdroid": ""
     },
-
     "integrations_ui_url": "",
     "integrations_rest_url": "",
     "integrations_widgets_urls": [],
-
     "element_call": {
         "brand": "RingRx Call",
         "use_exclusively": true
     },
-
     "default_country_code": "US",
     "show_labs_settings": false,
     "default_federate": true,
-    "room_directory": {
-        "servers": ["dev.ringrx.com"]
-    },
     "features": {
         "feature_dehydration": true
     },
-
     "default_theme": "custom-RingRx",
     "setting_defaults": {
         "layout": "bubble",
