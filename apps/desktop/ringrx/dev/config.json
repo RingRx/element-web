@@ -1,0 +1,156 @@
+{
+    "default_server_name": "dev.ringrx.com",
+    "disable_custom_urls": false,
+    "disable_guests": true,
+    "disable_3pid_login": false,
+    "disable_login_language_selector": false,
+    "force_verification": true,
+
+    "brand": "RingRx Chat",
+    "web_base_url": "https://matrix.dev.ringrx.com/",
+    "branding": {
+        "logo_link_url": "https://ringrx.com",
+        "auth_header_logo_url": "themes/ringrx/img/logos/ringrx-logo.png",
+        "welcome_background_url": "themes/ringrx/img/backgrounds/portal-bg.jpg",
+        "auth_footer_links": [
+            { "text": "RingRx", "url": "https://ringrx.com" },
+            { "text": "Support", "url": "https://support.ringrx.com/" },
+            { "text": "Privacy", "url": "https://ringrx.com/privacy-policy/" },
+            { "text": "Terms", "url": "https://ringrx.com/terms-of-service/" }
+        ]
+    },
+
+    "oidc_metadata": {
+        "client_uri": "https://ringrx.com",
+        "tos_uri": "https://ringrx.com/terms-of-service/",
+        "policy_uri": "https://ringrx.com/privacy-policy/"
+    },
+    "terms_and_conditions_links": [
+        { "text": "Terms of Service", "url": "https://ringrx.com/terms-of-service/" },
+        { "text": "Privacy Policy", "url": "https://ringrx.com/privacy-policy/" }
+    ],
+    "privacy_policy_url": "https://ringrx.com/privacy-policy/",
+
+    "help_url": "https://support.ringrx.com/",
+    "help_encryption_url": "https://support.ringrx.com/",
+    "help_key_storage_url": "https://support.ringrx.com/",
+    "feedback": {
+        "existing_issues_url": "https://support.ringrx.com/",
+        "new_issue_url": "https://support.ringrx.com/submit-a-ticket/"
+    },
+
+    "desktop_builds": {
+        "available": false
+    },
+    "desktopBuilds": {
+        "available": false
+    },
+    "mobile_builds": {
+        "ios": "",
+        "android": "",
+        "fdroid": ""
+    },
+
+    "integrations_ui_url": "",
+    "integrations_rest_url": "",
+    "integrations_widgets_urls": [],
+
+    "element_call": {
+        "brand": "RingRx Call",
+        "use_exclusively": true
+    },
+
+    "default_country_code": "US",
+    "show_labs_settings": false,
+    "default_federate": true,
+    "room_directory": {
+        "servers": ["dev.ringrx.com"]
+    },
+    "features": {
+        "feature_dehydration": true
+    },
+
+    "default_theme": "custom-RingRx",
+    "setting_defaults": {
+        "layout": "bubble",
+        "breadcrumbs": true,
+        "ctrlFForSearch": true,
+        "MessageComposerInput.showStickersButton": false,
+        "e2ee.manuallyVerifyAllSessions": false,
+        "custom_themes": [
+            {
+                "name": "RingRx",
+                "is_dark": false,
+                "fonts": {
+                    "faces": [
+                        {
+                            "font-family": "Rubik",
+                            "font-weight": "300",
+                            "src": [{ "url": "themes/ringrx/fonts/rubik-latin-300.woff2", "format": "woff2" }]
+                        },
+                        {
+                            "font-family": "Rubik",
+                            "font-weight": "400",
+                            "src": [{ "url": "themes/ringrx/fonts/rubik-latin-400.woff2", "format": "woff2" }]
+                        },
+                        {
+                            "font-family": "Rubik",
+                            "font-weight": "500",
+                            "src": [{ "url": "themes/ringrx/fonts/rubik-latin-500.woff2", "format": "woff2" }]
+                        }
+                    ],
+                    "general": "Rubik, sans-serif"
+                },
+                "colors": {
+                    "accent-color": "#0364ff",
+                    "primary-color": "#0364ff",
+                    "warning-color": "#d9360c",
+                    "sidebar-color": "#0f1222",
+                    "roomlist-background-color": "#fafbfc",
+                    "roomlist-text-color": "#0f1222",
+                    "roomlist-text-secondary-color": "#535875",
+                    "roomlist-highlights-color": "#e8edf3",
+                    "roomlist-separator-color": "#e2e3e8",
+                    "timeline-background-color": "#ffffff",
+                    "timeline-text-color": "#0f1222",
+                    "timeline-text-secondary-color": "#535875",
+                    "timeline-highlights-color": "#f5f6fa"
+                },
+                "compound": {
+                    "--cpd-color-bg-action-primary-rest": "#0364ff",
+                    "--cpd-color-bg-action-primary-hovered": "#3683ff",
+                    "--cpd-color-text-action-accent": "#0364ff",
+                    "--cpd-color-icon-accent-primary": "#0364ff",
+                    "--cpd-color-bg-accent-rest": "#0364ff",
+                    "--cpd-color-bg-critical-primary": "#d9360c"
+                }
+            },
+            {
+                "name": "RingRx Dark",
+                "is_dark": true,
+                "fonts": {
+                    "general": "Rubik, sans-serif"
+                },
+                "colors": {
+                    "accent-color": "#3683ff",
+                    "primary-color": "#3683ff",
+                    "warning-color": "#ff6a45",
+                    "sidebar-color": "#24222a",
+                    "roomlist-background-color": "#2d2a33",
+                    "roomlist-text-color": "#ffffff",
+                    "roomlist-text-secondary-color": "#a5a7b6",
+                    "roomlist-highlights-color": "#3e3e4d",
+                    "roomlist-separator-color": "#3e3e4d",
+                    "timeline-background-color": "#353440",
+                    "timeline-text-color": "#ffffff",
+                    "timeline-text-secondary-color": "#a5a7b6",
+                    "timeline-highlights-color": "#2d2a33"
+                },
+                "compound": {
+                    "--cpd-color-text-action-accent": "#80a4d6",
+                    "--cpd-color-icon-accent-primary": "#3683ff"
+                }
+            }
+        ]
+    }
+}

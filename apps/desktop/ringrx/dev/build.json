@@ -1,0 +1,7 @@
+{
+    "appId": "com.ringrx.chat",
+    "name": "ringrx-chat",
+    "productName": "RingRx Chat",
+    "description": "RingRx Chat: secure messaging for your practice",
+    "protocols": ["com.ringrx.chat"]
+}
