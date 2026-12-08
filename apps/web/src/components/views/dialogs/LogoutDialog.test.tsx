@@ -74,7 +74,7 @@ describe("LogoutDialog", () => {
     it("shows a regular dialog when crypto is disabled", async () => {
         vi.mocked(mockClient.getCrypto).mockReturnValue(undefined);
         const rendered = renderComponent();
-        await rendered.findByText("Are you sure you want to remove this device?");
+        await rendered.findByText("Are you sure you want to sign out?");
         expect(rendered.container).toMatchSnapshot();
     });
 
@@ -94,7 +94,7 @@ describe("LogoutDialog", () => {
         it("logs out on continue", async () => {
             const onFinished = vi.fn();
             renderComponent({ onFinished });
-            fireEvent.click(await screen.findByRole("button", { name: "Continue to remove this device" }));
+            fireEvent.click(await screen.findByRole("button", { name: "Continue to sign out" }));
             expect(dispatch.dispatch).toHaveBeenCalledWith({ action: "logout" });
             expect(onFinished).toHaveBeenCalledWith(true);
         });
@@ -279,7 +279,7 @@ describe("LogoutDialog", () => {
             const onFinished = vi.fn();
             await startFromRecoverySetUp(onFinished);
             fireEvent.click(await screen.findByRole("button", { name: "Stub finish" }));
-            fireEvent.click(await screen.findByRole("button", { name: "Continue to remove this device" }));
+            fireEvent.click(await screen.findByRole("button", { name: "Continue to sign out" }));
             expect(dispatch.dispatch).toHaveBeenCalledWith({ action: "logout" });
             expect(onFinished).toHaveBeenCalledWith(true);
         });
