@@ -77,10 +77,20 @@ Under `apps/web/res/` (webpack copies `themes/**` and `vector-icons/**` into the
 
 ## Web
 
-Element Web reads `config.json` at runtime, rendered by Chef on each stack. Keep the
-template's branding, theme, links, `element_call` and integrations keys equal to
-`release/config.json` (`CLIENT_FORK_STRATEGY.md` §8 item 9). Web needs no `oidc_metadata`:
-its `client_uri` is its own origin.
+The web build ships `release/config.json` as `config.ringrx.json` (`ringrx/build-web.sh
+package`). At converge, Chef writes `config.json` from it plus the stack's server keys
+(`ringrx_matrix/recipes/element_web.rb`): the same keys `apply-env.mjs` copies for
+Desktop. So `release/config.json` is the one source for brand, theme, links and calls on
+both clients. Web needs no `oidc_metadata`: its `client_uri` is its own origin.
+
+## Testing and packaging
+
+`ringrx/build-web.sh` (repo root) installs, tests (`test-unit`, `test-types`) and packages
+the web build. The cookbook runs it on a development Matrix node:
+
+- `/opt/scripts/matrix-element-test.sh [-r <branch or tag>]` runs the suites;
+- `matrix-package-to-s3.sh` builds the pinned `vX.Y.Z-rrx.N` tag through it, and uploads
+  only if every suite passed.
 
 ## Not done by config
 
