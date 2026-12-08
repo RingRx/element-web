@@ -17,7 +17,7 @@ import ElementDesktopLogoSvg from "../res/img/element-desktop-logo.svg";
 
 // see element-web config.md for docs, or the IConfigOptions interface for dev docs
 export const DEFAULTS = {
-    brand: "Element",
+    brand: "RingRx Chat", // [ringrx] the brand when config.json is missing or invalid
     branding: {
         logo_link_url: "https://element.io",
         auth_header_logo_url: "themes/element/img/logos/element-logo.svg",
@@ -36,7 +36,7 @@ export const DEFAULTS = {
         preferred_domain: "meet.element.io",
     },
     element_call: {
-        brand: "Element Call",
+        brand: "RingRx Call", // [ringrx]
     },
 
     // @ts-ignore - we deliberately use the camelCase version here so we trigger

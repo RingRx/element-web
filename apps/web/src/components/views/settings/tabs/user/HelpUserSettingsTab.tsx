@@ -22,6 +22,7 @@ import ExternalLink from "../../../elements/ExternalLink";
 import MatrixClientContext from "../../../../../contexts/MatrixClientContext";
 import { BugReportDialogButton } from "../../../elements/BugReportDialogButton";
 import type { ModuleApi } from "../../../../../modules/Api";
+import { RingRxAbout } from "../../../../../ringrx/RingRxAbout";
 
 interface IState {
     appVersion: string | null;
@@ -270,6 +271,7 @@ export default class HelpUserSettingsTab extends React.Component<IProps, IState>
                             {updateButton}
                         </SettingsSubsectionText>
                     </SettingsSubsection>
+                    <RingRxAbout appVersion={this.state.appVersion} />
                     {this.renderLegal()}
                     {this.renderCredits()}
                     <SettingsSubsection heading={_t("common|advanced")}>

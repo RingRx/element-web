@@ -952,7 +952,7 @@ export class ElementCall extends Call {
             {
                 id: secureRandomString(24), // So that it's globally unique
                 creatorUserId: client.getUserId()!,
-                name: "Element Call",
+                name: SdkConfig.get("element_call").brand ?? "RingRx Call", // [ringrx]
                 type: WidgetType.CALL.preferred,
                 url: url.toString(),
                 waitForIframeLoad: false,

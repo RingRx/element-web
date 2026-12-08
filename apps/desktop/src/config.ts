@@ -32,7 +32,7 @@ function loadLocalConfigFile(location: string | undefined): JsonDocument {
 }
 
 const DEFAULTS = {
-    brand: "Element",
+    brand: "RingRx Chat", // [ringrx] the brand when config.json is missing or invalid
     help_url: "https://element.io/help",
     web_base_url: "https://app.element.io/",
 } satisfies DesktopConfigJson;
