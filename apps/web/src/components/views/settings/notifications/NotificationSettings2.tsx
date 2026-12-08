@@ -34,6 +34,7 @@ import { NotificationPusherSettings } from "./NotificationPusherSettings";
 import SettingsFlag from "../../elements/SettingsFlag";
 import { SettingsSubsectionHeading } from "../shared/SettingsSubsectionHeading";
 import { onSubmitPreventDefault } from "../../../../utils/form.ts";
+import { helpUrl } from "../../../../ringrx/links";
 
 enum NotificationDefaultLevels {
     AllMessages = "all_messages",
@@ -56,7 +57,7 @@ function boldText(text: string): JSX.Element {
 }
 
 function helpLink(sub: string): JSX.Element {
-    return <ExternalLink href="https://element.io/help#settings2">{sub}</ExternalLink>;
+    return <ExternalLink href={helpUrl()}>{sub}</ExternalLink>;
 }
 
 function useHasUnreadNotifications(): boolean {

@@ -18,6 +18,7 @@ import { parseAppUrl } from "./url_utils";
 import { preloadCryptoIfLoggedIn } from "./preloadCrypto";
 import "./modernizr.cjs";
 import { polyfillTouchEvent } from "../@types/polyfill";
+import { MOBILE_GUIDE_ENABLED } from "../ringrx/mobile";
 
 import "../../res/css/_index.pcss";
 // Require common CSS here; this will make webpack process it into bundle.css.
@@ -148,7 +149,7 @@ async function start(): Promise<void> {
         // (https://github.com/element-hq/element-web/issues/7378)
         const preventRedirect = !!parsedUrl.params.threepid || parsedUrl.location.length > 0;
 
-        if (!preventRedirect) {
+        if (!preventRedirect && MOBILE_GUIDE_ENABLED) {
             const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
             const isAndroid = /Android/.test(navigator.userAgent);
             if (isIos || isAndroid) {

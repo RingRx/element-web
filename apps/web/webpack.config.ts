@@ -127,7 +127,6 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
 
         entry: {
             "bundle": "./src/vector/index.ts",
-            "mobileguide": "./src/vector/mobile_guide/index.ts",
             "jitsi": "./src/vector/jitsi/index.ts",
             "usercontent": "./src/usercontent/index.ts",
             "usercontent-pdf": "./src/usercontent/pdf/index.ts",
@@ -644,23 +643,15 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 chunks: ["jitsi"],
             }),
 
-            // This is the mobile guide's entry point (separate for faster mobile loading)
-            new HtmlWebpackPlugin({
-                template: "./src/vector/mobile_guide/index.html",
-                filename: "mobile_guide/index.html",
-                minify: false,
-                chunks: ["mobileguide"],
-            }),
-
             // These are the static error pages for when the javascript env is *really unsupported*
             new HtmlWebpackPlugin({
-                template: "./src/vector/static/unable-to-load.html",
+                template: "./src/ringrx/static/unable-to-load.html", // [ringrx]
                 filename: "static/unable-to-load.html",
                 minify: false,
                 chunks: [],
             }),
             new HtmlWebpackPlugin({
-                template: "./src/vector/static/incompatible-browser.html",
+                template: "./src/ringrx/static/incompatible-browser.html", // [ringrx]
                 filename: "static/incompatible-browser.html",
                 minify: false,
                 chunks: [],
@@ -718,12 +709,6 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                         from: "**",
                         context: path.join(getPackageRoot("@element-hq/element-call-embedded"), "dist"),
                         to: path.join(__dirname, "webapp", "widgets", "element-call"),
-                    },
-                    // Mobile guide assets
-                    {
-                        from: "assets/**",
-                        context: path.resolve(__dirname, "src/vector/mobile_guide"),
-                        to: "mobile_guide",
                     },
                 ],
             }),

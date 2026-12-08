@@ -32,6 +32,7 @@ import { EncryptionCardEmphasisedContent } from "../settings/encryption/Encrypti
 import { ChangeRecoveryKeyBody } from "../settings/encryption/ChangeRecoveryKeyBody";
 import { CheckRecoveryKey } from "../settings/encryption/CheckRecoveryKey";
 import MatrixClientContext from "../../../contexts/MatrixClientContext";
+import { encryptionHelpUrl } from "../../../ringrx/links";
 
 interface IProps {
     onFinished: (success: boolean) => void;
@@ -162,7 +163,7 @@ export default function LogoutDialog(props: IProps): JSX.Element {
             >
                 <EncryptionCardEmphasisedContent>
                     <Text>{_t("auth|logout_dialog|setup_secure_backup_description")}</Text>
-                    <Text as="a" target="_blank" href="https://element.io/en/help#encryption16">
+                    <Text as="a" target="_blank" href={encryptionHelpUrl()}>
                         {_t("action|learn_more")} <PopOutIcon />
                     </Text>
                 </EncryptionCardEmphasisedContent>

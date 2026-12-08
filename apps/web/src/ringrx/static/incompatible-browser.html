@@ -1,0 +1,72 @@
+<!doctype html>
+<!--
+Copyright 2026 RingRx
+
+SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+Please see LICENSE files in the repository root for full details.
+
+[ringrx] Replaces src/vector/static/incompatible-browser.html (webpack.config.ts points here). Shown in
+an iframe when the app cannot start, so it is self-contained: no scripts, no config.
+-->
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RingRx Chat</title>
+    <style>
+        html { height: 100%; }
+        body {
+            margin: 0;
+            min-height: 100%;
+            background: #fafbfc;
+            color: #0f1222;
+            font-family: Rubik, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        main { max-width: 560px; margin: 0 auto; padding: 48px 16px; }
+        header { display: flex; align-items: center; gap: 16px; margin-bottom: 32px; }
+        header img { width: 56px; height: 56px; border-radius: 12px; }
+        h1 { font-size: 24px; font-weight: 500; margin: 0; }
+        section { background: #ffffff; border: 1px solid #e2e3e8; border-radius: 12px; padding: 24px; }
+        h2 { font-size: 18px; font-weight: 500; margin: 0 0 8px; }
+        p { margin: 0 0 12px; color: #535875; }
+        p:last-child { margin-bottom: 0; }
+        a { color: #0364ff; }
+        footer { margin-top: 24px; text-align: center; font-size: 14px; }
+        @media (prefers-color-scheme: dark) {
+            body { background: #24222a; color: #ffffff; }
+            section { background: #2d2a33; border-color: #3e3e4d; }
+            p { color: #a5a7b6; }
+            a { color: #80a4d6; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <header>
+            <img src="../vector-icons/120.png" alt="" />
+            <h1>Unsupported browser</h1>
+        </header>
+        <section>
+            <h2>Your browser can't run RingRx Chat</h2>
+            <p>
+                RingRx Chat uses advanced browser features, some of which are not available or are
+                experimental in your current browser.
+            </p>
+            <p>
+                Please use an up-to-date version of
+                <a href="https://www.google.com/chrome" target="_blank" rel="noreferrer noopener">Chrome</a>,
+                <a href="https://www.microsoft.com/edge" target="_blank" rel="noreferrer noopener">Edge</a>,
+                <a href="https://www.mozilla.org/firefox/" target="_blank" rel="noreferrer noopener">Firefox</a> or
+                <a href="https://www.apple.com/safari/" target="_blank" rel="noreferrer noopener">Safari</a>.
+            </p>
+        </section>
+        <footer>
+            <a href="https://support.ringrx.com/" target="_blank" rel="noreferrer noopener">RingRx support</a>
+            ·
+            <a href="https://ringrx.com" target="_blank" rel="noreferrer noopener">ringrx.com</a>
+        </footer>
+    </main>
+</body>
+</html>

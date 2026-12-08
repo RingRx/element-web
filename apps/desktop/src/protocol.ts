@@ -14,7 +14,8 @@ import { randomUUID } from "node:crypto";
 
 import { type Args, getArgsForProtocolRegistration } from "./args.js";
 
-const LEGACY_PROTOCOL = "element";
+// [ringrx] no element:// handler: it would take links meant for Element. Same as our scheme.
+const LEGACY_PROTOCOL = "com.ringrx.chat";
 const SEARCH_PARAM = "element-desktop-ssoid";
 const STORE_FILE_NAME = "sso-sessions.json";
 
