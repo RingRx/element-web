@@ -3972,7 +3972,7 @@
         "disabled_ongoing_call": "Ongoing call",
         "document_pip_close": "Bring call back into this window",
         "document_pip_open": "Open call in a floating window",
-        "element_call": "Group call",
+        "element_call": "Element Call",
         "element_call_mock": {
             "default": "default",
             "not_called": "not called",

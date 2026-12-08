@@ -60,7 +60,7 @@ export const getPlatformCallTypeProps = (
     switch (platformCallType) {
         case PlatformCallType.ElementCall:
             return {
-                label: _t("voip|element_call"),
+                label: SdkConfig.get("element_call").brand ?? _t("voip|element_call"), // [ringrx]
                 analyticsName: "WebVoipOptionElementCall",
             };
         case PlatformCallType.JitsiCall:

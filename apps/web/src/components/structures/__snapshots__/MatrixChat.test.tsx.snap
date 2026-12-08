@@ -436,7 +436,7 @@ exports[`<MatrixChat /> > with a soft-logged-out session > should show the soft-
             class="mx_AuthHeaderLogo"
           >
             <img
-              alt="Element"
+              alt="Test"
               src="themes/element/img/logos/element-logo.svg"
             />
           </aside>
