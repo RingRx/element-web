@@ -19,7 +19,7 @@ import React, { type JSX } from "react";
 import { SettingsSubsection, SettingsSubsectionText } from "../components/views/settings/shared/SettingsSubsection";
 import ExternalLink from "../components/views/elements/ExternalLink";
 
-/** Our public fork. The source offer must point at the exact version that was shipped. */
+/** Our public fork. The source offer must point at the exact commit that was shipped. */
 export const SOURCE_REPO_URL = "https://github.com/RingRx/element-web";
 
 /**
@@ -40,12 +40,13 @@ const UPSTREAM_COPYRIGHT = [
 ];
 
 /**
- * The git ref for a version string. A release build is `X.Y.Z-rrx.N` (tag `vX.Y.Z-rrx.N`);
- * anything else (a local `-dev` build, "unknown") links to the default branch.
+ * The commit a version string names. A packaged build is `<upstream>-rrx.<time>.<commit>`,
+ * with `.dirty` after it when it was packaged with uncommitted changes; anything else (a
+ * local `-dev` build, "unknown") links to the default branch.
  */
 export function sourceRef(appVersion: string | null): string | null {
-    if (appVersion && /^\d+\.\d+\.\d+-rrx\.\d+$/.test(appVersion)) return `v${appVersion}`;
-    return null;
+    const match = appVersion?.match(/-rrx\.\d+\.([0-9a-f]{7,40})(?:\.dirty)?$/);
+    return match ? match[1] : null;
 }
 
 export function sourceUrl(appVersion: string | null): string {

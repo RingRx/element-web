@@ -86,11 +86,16 @@ both clients. Web needs no `oidc_metadata`: its `client_uri` is its own origin.
 ## Testing and packaging
 
 `ringrx/build-web.sh` (repo root) installs, tests (`test-unit`, `test-types`) and packages
-the web build. The cookbook runs it on a development Matrix node:
+the web build. The cookbook runs it as it runs the portal: a development Matrix node has a
+checkout of the working branch (`/opt/element-web-src`; pull there), and
 
-- `/opt/scripts/matrix-element-test.sh [-r <branch or tag>]` runs the suites;
-- `matrix-package-to-s3.sh` builds the pinned `vX.Y.Z-rrx.N` tag through it, and uploads
-  only if every suite passed.
+- `/opt/scripts/matrix-element-test.sh [-i]` runs the suites on the checkout (about 45
+  minutes; `-i` installs dependencies first);
+- `/opt/scripts/matrix-element-package-to-s3.sh [-p]` packages the checkout as
+  `element-<upstream>-rrx.<time>.<commit>.tar.gz` into development (or production). It
+  runs no tests. Every node installs the newest package for its environment at converge.
+
+No tags or version pins.
 
 ## Not done by config
 

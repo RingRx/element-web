@@ -8,13 +8,14 @@
 #   ringrx/build-web.sh install                     pnpm install (frozen lockfile)
 #   ringrx/build-web.sh test-unit [vitest args]     web unit tests (vitest project "unit")
 #   ringrx/build-web.sh test-types                  web type check (tsc)
-#   ringrx/build-web.sh package <version> <out dir> build, and write <out dir>/element-v<version>.tar.gz
+#   ringrx/build-web.sh package <version> <out dir> build, and write <out dir>/element-<version>.tar.gz
 #
-# <version> is X.Y.Z-rrx.N, the release tag without its "v". Needs Node (the major in
-# .node-version) and pnpm (package.json devEngines) on the PATH. A deployment runs the
-# tests before it packages; this script does not check that it did.
+# <version> names the build; the cookbook's packager uses <upstream version>-rrx.<UTC
+# time>.<commit>, and the About screen links that commit. Needs Node (the major in
+# .node-version) and pnpm (package.json devEngines) on the PATH. Testing is a separate
+# step; package does not run the tests.
 #
-# The tarball has upstream's layout (element-v<version>/, as apps/web/scripts/package.sh
+# The tarball has upstream's layout (element-<version>/, as apps/web/scripts/package.sh
 # makes) plus config.ringrx.json, the environment-neutral config
 # (apps/desktop/ringrx/release/config.json). The deployment adds its server keys to that
 # and writes config.json; no config.json is shipped.
@@ -51,12 +52,12 @@ test-types)
 package)
     [ $# -eq 2 ] || usage
     VERSION="$1"
-    [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-rrx\.[0-9]+$ ]] || { echo "Version must be X.Y.Z-rrx.N, not $VERSION" >&2; exit 2; }
+    [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z.+-]*$ ]] || { echo "Not a version: $VERSION" >&2; exit 2; }
     OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
-    (cd apps/web && VERSION="v$VERSION" RIOT_OG_IMAGE_URL="$OG_IMAGE_URL" pnpm build)
+    (cd apps/web && VERSION="$VERSION" RIOT_OG_IMAGE_URL="$OG_IMAGE_URL" pnpm build)
     STAGE="$(mktemp -d)"
     trap 'rm -rf "$STAGE"' EXIT
-    DIR="element-v$VERSION"
+    DIR="element-$VERSION"
     cp -r apps/web/webapp "$STAGE/$DIR"
     rm -f "$STAGE/$DIR/config.json"
     cp apps/desktop/ringrx/release/config.json "$STAGE/$DIR/config.ringrx.json"
