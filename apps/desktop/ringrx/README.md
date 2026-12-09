@@ -91,9 +91,10 @@ checkout of the working branch (`/opt/element-web-src`; pull there), and
 
 - `/opt/scripts/matrix-element-test.sh [-i]` runs the suites on the checkout (about 45
   minutes; `-i` installs dependencies first);
-- `/opt/scripts/matrix-element-package-to-s3.sh [-p]` packages the checkout as
-  `element-<upstream>-rrx.<time>.<commit>.tar.gz` into development (or production). It
-  runs no tests. Every node installs the newest package for its environment at converge.
+- `/opt/scripts/matrix-package-to-s3.sh` (the stack's one packaging script) packages the
+  checkout as `element-<upstream>-rrx.<time>.<commit>.tar.gz` into development, unless that
+  commit is there already; `-p` copies the newest development build to production. It runs
+  no tests. Every node installs the newest package for its environment at converge.
 
 No tags or version pins.
 
