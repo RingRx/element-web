@@ -28,6 +28,16 @@ vi.mock("../SecurityManager", () => ({
     withSecretStorageKeyCache: async (func: () => Promise<void>) => func(),
 }));
 vi.mock("../utils/device/dehydration", () => ({ initialiseDehydrationIfEnabled: vi.fn() }));
+vi.mock("../utils/crypto/resetKeyBackup", () => ({ resetKeyBackupAndWait: vi.fn() }));
+vi.mock("../device-listener", () => ({
+    RECOVERY_ACCOUNT_DATA_KEY: "io.element.recovery",
+    DeviceListener: {
+        sharedInstance: () => ({
+            keyStorageOutOfSyncNeedsBackupReset: async () => false,
+            whilePaused: async (fn: () => Promise<void>) => fn(),
+        }),
+    },
+}));
 
 const KEY = new Uint8Array(32).fill(7);
 const RECOVERY_KEY = encodeRecoveryKey(KEY)!;
@@ -144,6 +154,45 @@ describe("ringrx escrow", () => {
                 expect.objectContaining({ baseUrl: "https://dev.example.com", prefix: "/synapse" }),
             );
             expect(escrowedSecretStorageKey(client, "KEYID")).toEqual(KEY);
+        });
+
+        it("sets up recovery when the account has none and the device could make it", async () => {
+            const client = makeClient();
+            const crypto = client.getCrypto() as any;
+            crypto.getActiveSessionBackupVersion = vi.fn().mockResolvedValue("1");
+            crypto.getSecretStorageStatus = vi.fn().mockResolvedValue({ ready: false, defaultKeyId: null });
+            crypto.getCrossSigningStatus = vi.fn().mockResolvedValue({
+                privateKeysCachedLocally: { masterKey: true, selfSigningKey: true, userSigningKey: true },
+            });
+            crypto.createRecoveryKeyFromPassphrase = vi.fn().mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
+            crypto.bootstrapSecretStorage = vi.fn().mockResolvedValue(undefined);
+            (client as any).setAccountData = vi.fn().mockResolvedValue(undefined);
+            vi.mocked(client.http.authedRequest).mockResolvedValue(undefined);
+
+            expect(handleDeviceState(client, "ok", vi.fn())).toBe(false);
+            await vi.waitFor(() => expect(escrowHoldsKey(client)).toBe(true));
+            expect(crypto.bootstrapSecretStorage).toHaveBeenCalledWith(
+                expect.objectContaining({ setupNewSecretStorage: true }),
+            );
+            expect(client.http.authedRequest).toHaveBeenCalledWith(
+                Method.Put,
+                "/recovery_key",
+                undefined,
+                { key_id: "KEYID", recovery_key: RECOVERY_KEY },
+                expect.anything(),
+            );
+        });
+
+        it("leaves an account with recovery alone", async () => {
+            const client = makeClient();
+            const crypto = client.getCrypto() as any;
+            crypto.getActiveSessionBackupVersion = vi.fn().mockResolvedValue("1");
+            crypto.getSecretStorageStatus = vi.fn().mockResolvedValue({ ready: true, defaultKeyId: "KEYID" });
+            crypto.getCrossSigningStatus = vi.fn();
+            expect(handleDeviceState(client, "ok", vi.fn())).toBe(false);
+            await vi.waitFor(() => expect(crypto.getSecretStorageStatus).toHaveBeenCalled());
+            expect(crypto.getCrossSigningStatus).not.toHaveBeenCalled();
+            expect(client.http.authedRequest).not.toHaveBeenCalled();
         });
 
         it("handles only the set-up-recovery state", () => {

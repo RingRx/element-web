@@ -59,6 +59,8 @@ let escrowed: EscrowedKey | null = null;
 // The user whose key this page session has already asked the Engine for (once per login).
 let fetchedFor: string | null = null;
 let settingUpRecovery = false;
+// Whether this page session has checked for an account with no recovery at all.
+let missingRecoveryChecked = false;
 // A key made here whose PUT failed: retried at the next chance, so it is not lost.
 let pendingStore: { userId: string; keyId: string; recoveryKey: string } | null = null;
 
@@ -75,6 +77,7 @@ export function resetEscrowState(): void {
     escrowed = null;
     fetchedFor = null;
     settingUpRecovery = false;
+    missingRecoveryChecked = false;
     pendingStore = null;
 }
 
@@ -281,20 +284,10 @@ async function setUpRecovery(client: MatrixClient): Promise<boolean> {
     return storeDefaultKey(client, recoveryKey);
 }
 
-/**
- * Hook for DeviceListenerCurrentDevice.setDeviceState. For "set_up_recovery" (a new
- * account, an identity reset, or an account from before the fork), set up recovery
- * automatically instead of asking the user, and return true so the toast is not shown.
- * `showToast` is called if that fails, so the user still sees the stock prompt.
- * Returns false for every other state.
- */
-export function handleDeviceState(client: MatrixClient | undefined, state: string, showToast: () => void): boolean {
-    if (!client || !escrowEnabled() || client.isGuest()) return false;
-    void retryPendingStore(client);
-    if (state !== "set_up_recovery") return false;
-    if (settingUpRecovery) return true;
+/** Runs setUpRecovery after the current device listener recheck (it pauses the listener). */
+function scheduleSetUpRecovery(client: MatrixClient, onFailure: () => void): void {
+    if (settingUpRecovery) return;
     settingUpRecovery = true;
-    // After the current recheck: setting up pauses the device listener.
     setTimeout(() => {
         setUpRecovery(client)
             .then((stored) => {
@@ -302,11 +295,59 @@ export function handleDeviceState(client: MatrixClient | undefined, state: strin
             })
             .catch((e) => {
                 logger.warn(`automatic recovery setup failed: ${describe(e)}`);
-                showToast();
+                onFailure();
             })
             .finally(() => {
                 settingUpRecovery = false;
             });
     }, 0);
+}
+
+/**
+ * Whether the account has no recovery at all while this device could make it: key storage
+ * (backup) is on, there is no secret storage key, and this device holds the cross-signing
+ * keys. Element reports this as "ok" when the user once dismissed the stock "set up
+ * recovery" prompt (account data io.element.recovery {enabled: false}); with escrow that
+ * choice no longer applies, since the user never handles the key.
+ */
+async function recoveryIsMissing(client: MatrixClient): Promise<boolean> {
+    const crypto = client.getCrypto();
+    if (!crypto) return false;
+    if ((await crypto.getActiveSessionBackupVersion()) === null) return false;
+    const secretStorage = await crypto.getSecretStorageStatus();
+    if (secretStorage.defaultKeyId !== null) return false;
+    const crossSigning = await crypto.getCrossSigningStatus();
+    const cached = crossSigning.privateKeysCachedLocally;
+    return cached.masterKey && cached.selfSigningKey && cached.userSigningKey;
+}
+
+/**
+ * Hook for DeviceListenerCurrentDevice.setDeviceState.
+ * - "set_up_recovery" (a new account, an identity reset, or an account from before the
+ *   fork): set up recovery automatically instead of asking the user, and return true so the
+ *   toast is not shown. `showToast` is called if that fails, so the user still sees the
+ *   stock prompt.
+ * - "ok": once per page session, check for an account with no recovery that Element
+ *   accepts because the user once dismissed the prompt, and set recovery up. Returns false.
+ * Returns false for every other state.
+ */
+export function handleDeviceState(client: MatrixClient | undefined, state: string, showToast: () => void): boolean {
+    if (!client || !escrowEnabled() || client.isGuest()) return false;
+    void retryPendingStore(client);
+    if (state === "ok") {
+        if (!missingRecoveryChecked && !settingUpRecovery) {
+            missingRecoveryChecked = true;
+            recoveryIsMissing(client)
+                .then((missing) => {
+                    if (!missing) return;
+                    logger.info("account has no recovery key: setting it up");
+                    scheduleSetUpRecovery(client, () => {});
+                })
+                .catch((e) => logger.warn(`recovery check failed: ${describe(e)}`));
+        }
+        return false;
+    }
+    if (state !== "set_up_recovery") return false;
+    scheduleSetUpRecovery(client, showToast);
     return true;
 }
