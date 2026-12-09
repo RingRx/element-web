@@ -14,6 +14,8 @@ import { useToastContext } from "@element-hq/web-shared-components";
 
 import SettingsTab from "../SettingsTab";
 import { RecoveryPanel } from "../../encryption/RecoveryPanel";
+import { escrowEnabled } from "../../../../../ringrx/escrow";
+import { RingRxRecoveryPanel } from "../../../../../ringrx/RingRxRecoveryPanel";
 import { ChangeRecoveryKey } from "../../encryption/ChangeRecoveryKey";
 import { _t } from "../../../../../languageHandler";
 import Modal from "../../../../../Modal";
@@ -142,11 +144,16 @@ export function EncryptionUserSettingsTab({ initialState = "main" }: Readonly<Pr
                             {/* We only show the "Recovery" panel if key storage is enabled.*/}
                             {isBackupEnabled && (
                                 <>
-                                    <RecoveryPanel
-                                        onChangeRecoveryKeyClick={(setupNewKey) =>
-                                            setupNewKey ? setState("set_recovery_key") : setState("change_recovery_key")
-                                        }
-                                    />
+                                    {escrowEnabled() ? (
+                                        // [ringrx] RingRx keeps the recovery key (C54)
+                                        <RingRxRecoveryPanel />
+                                    ) : (
+                                        <RecoveryPanel
+                                            onChangeRecoveryKeyClick={(setupNewKey) =>
+                                                setupNewKey ? setState("set_recovery_key") : setState("change_recovery_key")
+                                            }
+                                        />
+                                    )}
                                     <Separator kind="section" />
                                 </>
                             )}

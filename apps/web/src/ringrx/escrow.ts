@@ -32,6 +32,7 @@ Please see LICENSE files in the repository root for full details.
  *   SecurityManager                  escrowedSecretStorageKey / storeTypedKey
  *   ChangeRecoveryKeyBody            storeDefaultKey after the user changes the key
  *   LogoutDialog                     escrowHoldsKey: a plain confirmation at sign out
+ *   EncryptionUserSettingsTab        RingRxRecoveryPanel in place of the stock recovery panel
  */
 
 import { Method, MatrixError, type MatrixClient } from "matrix-js-sdk/src/matrix";
@@ -66,8 +67,68 @@ let okStateChecked = false;
 let engineLacksKey = false;
 // A key made here whose PUT failed: retried at the next chance, so it is not lost.
 let pendingStore: { userId: string; keyId: string; recoveryKey: string } | null = null;
+// Whether the "Your messages are protected" notice was shown in this page session.
+let announced = false;
 
 const HELD_FLAG = "mx_ringrx_escrow_held";
+
+/** The recovery state shown to the user (RingRxRecoveryPanel). */
+export type EscrowStatus = "held" | "not_held" | "no_recovery";
+
+const listeners = new Set<() => void>();
+
+/** Calls `listener` whenever the recovery state may have changed. Returns an unsubscribe function. */
+export function onEscrowChange(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
+
+function emitChange(): void {
+    for (const listener of listeners) listener();
+}
+
+/** Whether a recovery setup is running (the settings panel shows it). */
+export function escrowSettingUp(): boolean {
+    return settingUpRecovery;
+}
+
+/**
+ * The recovery state for the settings panel: the key is held by the Engine, the account
+ * has recovery whose key the Engine does not hold (as far as this browser knows), or the
+ * account has no recovery yet.
+ */
+export async function escrowStatus(client: MatrixClient): Promise<EscrowStatus> {
+    if (!(await client.secretStorage.getDefaultKeyId())) return "no_recovery";
+    return escrowHoldsKey(client) ? "held" : "not_held";
+}
+
+/**
+ * Tells the user once per page session that their key is now kept by RingRx: the only
+ * sign they get, since everything else happens without a prompt.
+ */
+async function announceProtected(): Promise<void> {
+    if (announced) return;
+    announced = true;
+    try {
+        const { default: ToastStore } = await import("../stores/ToastStore");
+        const { GenericToast } = await import("@element-hq/web-shared-components");
+        const key = "ringrx_escrow_protected";
+        ToastStore.sharedInstance().addOrReplaceToast({
+            key,
+            title: "Your messages are protected",
+            props: {
+                description:
+                    "RingRx Chat keeps your recovery key, so your message history is there whenever you sign in.",
+                primaryLabel: "OK",
+                onPrimaryClick: () => ToastStore.sharedInstance().dismissToast(key),
+            },
+            component: GenericToast,
+            priority: 40,
+        });
+    } catch (e) {
+        logger.warn(`could not show the protected notice: ${describe(e)}`);
+    }
+}
 
 /** Whether escrow is switched on for this deployment (config.json "ringrx": {"escrow": true}). */
 export function escrowEnabled(): boolean {
@@ -82,6 +143,8 @@ export function resetEscrowState(): void {
     settingUpRecovery = false;
     okStateChecked = false;
     engineLacksKey = false;
+    announced = false;
+    listeners.clear();
     pendingStore = null;
 }
 
@@ -91,6 +154,7 @@ function setHeld(userId: string): void {
     } catch {
         // no storage: the logout dialog falls back to the stock flow
     }
+    emitChange();
 }
 
 /**
@@ -106,12 +170,16 @@ export function escrowHoldsKey(client: MatrixClient): boolean {
     }
 }
 
-/** Calls the Engine. Token refresh as for any Matrix call, but an error never logs the user out. */
+/**
+ * Calls the Engine. Token refresh as for any Matrix call, but an error never logs the user out.
+ * A PUT answers 204 with no body, so its response is not read as JSON.
+ */
 function engineRequest<T>(client: MatrixClient, method: Method, body?: EscrowResponse): Promise<T> {
     return client.http.authedRequest<T>(method, "/recovery_key", undefined, body, {
         baseUrl: `https://${client.getDomain()}`,
         prefix: "/synapse",
         inhibitLogoutEmit: true,
+        ...(method === Method.Put ? { rawResponseBody: true } : {}),
     });
 }
 
@@ -123,6 +191,7 @@ async function putKey(client: MatrixClient, keyId: string, recoveryKey: string):
         logger.info(`stored recovery key ${keyId}`);
         if (pendingStore?.keyId === keyId) pendingStore = null;
         setHeld(userId);
+        void announceProtected();
         return true;
     } catch (e) {
         logger.warn(`storing recovery key ${keyId} failed: ${describe(e)}`);
@@ -320,6 +389,7 @@ async function setUpRecovery(client: MatrixClient): Promise<boolean> {
 function scheduleSetUpRecovery(client: MatrixClient, onFailure: () => void): void {
     if (settingUpRecovery) return;
     settingUpRecovery = true;
+    emitChange();
     setTimeout(() => {
         setUpRecovery(client)
             .then((stored) => {
@@ -331,8 +401,29 @@ function scheduleSetUpRecovery(client: MatrixClient, onFailure: () => void): voi
             })
             .finally(() => {
                 settingUpRecovery = false;
+                emitChange();
             });
     }, 0);
+}
+
+/**
+ * For the settings panel's "Protect my messages" button: make a new recovery key and store
+ * it with the Engine. Needs this device verified (it holds the cross-signing keys).
+ * Resolves true when the Engine holds the new key.
+ */
+export async function protectNow(client: MatrixClient): Promise<boolean> {
+    if (!escrowEnabled() || settingUpRecovery) return false;
+    settingUpRecovery = true;
+    emitChange();
+    try {
+        return await setUpRecovery(client);
+    } catch (e) {
+        logger.warn(`protecting messages failed: ${describe(e)}`);
+        return false;
+    } finally {
+        settingUpRecovery = false;
+        emitChange();
+    }
 }
 
 /**

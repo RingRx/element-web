@@ -14,6 +14,9 @@ import { encodeRecoveryKey } from "matrix-js-sdk/src/crypto-api";
 import SdkConfig from "../SdkConfig";
 import {
     escrowEnabled,
+    escrowStatus,
+    onEscrowChange,
+    protectNow,
     escrowedSecretStorageKey,
     escrowHoldsKey,
     handleDeviceState,
@@ -31,6 +34,11 @@ vi.mock("../utils/device/dehydration", () => ({ initialiseDehydrationIfEnabled: 
 const createDialog = vi.fn();
 vi.mock("../Modal", () => ({ default: { createDialog: (...args: unknown[]) => createDialog(...args) } }));
 vi.mock("../components/views/dialogs/QuestionDialog", () => ({ default: "QuestionDialog" }));
+const addOrReplaceToast = vi.fn();
+vi.mock("../stores/ToastStore", () => ({
+    default: { sharedInstance: () => ({ addOrReplaceToast, dismissToast: vi.fn() }) },
+}));
+vi.mock("@element-hq/web-shared-components", () => ({ GenericToast: "GenericToast" }));
 vi.mock("../utils/crypto/resetKeyBackup", () => ({ resetKeyBackupAndWait: vi.fn() }));
 vi.mock("../device-listener", () => ({
     RECOVERY_ACCOUNT_DATA_KEY: "io.element.recovery",
@@ -75,6 +83,7 @@ describe("ringrx escrow", () => {
         localStorage.clear();
         accessSecretStorage.mockClear();
         createDialog.mockReset();
+        addOrReplaceToast.mockReset();
         createDialog.mockReturnValue({ finished: Promise.resolve([false]) });
     });
 
@@ -210,7 +219,8 @@ describe("ringrx escrow", () => {
                 "/recovery_key",
                 undefined,
                 { key_id: "KEYID", recovery_key: RECOVERY_KEY },
-                expect.objectContaining({ baseUrl: "https://dev.example.com", prefix: "/synapse" }),
+                // 204 has no body: not read as JSON
+                expect.objectContaining({ baseUrl: "https://dev.example.com", prefix: "/synapse", rawResponseBody: true }),
             );
             expect(escrowedSecretStorageKey(client, "KEYID")).toEqual(KEY);
         });
@@ -256,6 +266,55 @@ describe("ringrx escrow", () => {
             await new Promise((r) => setTimeout(r, 10));
             expect(crypto.bootstrapSecretStorage).not.toHaveBeenCalled();
             expect(client.http.authedRequest).not.toHaveBeenCalled();
+        });
+
+        it("reports the recovery state for the settings panel", async () => {
+            const client = makeClient({ defaultKeyId: null });
+            expect(await escrowStatus(client)).toBe("no_recovery");
+
+            const withKey = makeClient();
+            expect(await escrowStatus(withKey)).toBe("not_held");
+            vi.mocked(withKey.http.authedRequest).mockResolvedValue(undefined);
+            const changed = vi.fn();
+            onEscrowChange(changed);
+            storeTypedKey(withKey, "KEYID", KEY);
+            await vi.waitFor(() => expect(changed).toHaveBeenCalled());
+            expect(await escrowStatus(withKey)).toBe("held");
+        });
+
+        it("tells the user once when their key is stored", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockResolvedValue(undefined);
+            storeTypedKey(client, "KEYID", KEY);
+            await vi.waitFor(() => expect(addOrReplaceToast).toHaveBeenCalledTimes(1));
+            expect(addOrReplaceToast).toHaveBeenCalledWith(
+                expect.objectContaining({ title: "Your messages are protected", component: "GenericToast" }),
+            );
+            storeTypedKey(client, "KEYID", KEY);
+            await new Promise((r) => setTimeout(r, 10));
+            expect(addOrReplaceToast).toHaveBeenCalledTimes(1);
+        });
+
+        it("protects messages on request with a new key", async () => {
+            const client = makeClient();
+            const crypto = client.getCrypto() as any;
+            crypto.createRecoveryKeyFromPassphrase = vi.fn().mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
+            crypto.bootstrapSecretStorage = vi.fn().mockResolvedValue(undefined);
+            (client as any).setAccountData = vi.fn().mockResolvedValue(undefined);
+            vi.mocked(client.http.authedRequest).mockResolvedValue(undefined);
+            expect(await protectNow(client)).toBe(true);
+            expect(await escrowStatus(client)).toBe("held");
+        });
+
+        it("reports a failed store from the button", async () => {
+            const client = makeClient();
+            const crypto = client.getCrypto() as any;
+            crypto.createRecoveryKeyFromPassphrase = vi.fn().mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
+            crypto.bootstrapSecretStorage = vi.fn().mockResolvedValue(undefined);
+            (client as any).setAccountData = vi.fn().mockResolvedValue(undefined);
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_UNKNOWN" }, 503));
+            expect(await protectNow(client)).toBe(false);
+            expect(await escrowStatus(client)).toBe("not_held");
         });
 
         it("handles only the set-up-recovery state", () => {
