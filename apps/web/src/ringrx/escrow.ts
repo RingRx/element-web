@@ -15,11 +15,16 @@ Please see LICENSE files in the repository root for full details.
  *
  * Engine API (ENGINE_SPEC.md §I), on the server name (the part of the user ID after ":"),
  * authenticated with the Matrix access token:
- *   PUT /synapse/recovery_key {key_id, recovery_key}   204 · 400 · 401 · 503
- *   GET /synapse/recovery_key                          200 {key_id, recovery_key} · 403 · 404 · 401 · 503
+ *   PUT  /synapse/recovery_key {key_id, recovery_key}  204 · 400 · 401 · 503
+ *   GET  /synapse/recovery_key                         200 {key_id, recovery_key} · 403 · 404 · 401 · 503
+ *   POST /synapse/logout                               204 · 401 · 503
  * A GET works only in the 15 minutes after a login on the Engine's page, and once per
  * login, so this client fetches once, straight after login, and keeps the key in memory
- * for the rest of the page session.
+ * for the rest of the page session. 404: no key is stored. 403: a key is stored, but this
+ * sign-in did not come through the Engine's page (MAS reused its own browser session).
+ *
+ * Sign-out calls POST /synapse/logout first, which ends the user's MAS browser sessions,
+ * so the next sign-in always comes through the Engine's page and can fetch the key.
  *
  * Rules: the key is never written to storage, logs or rageshakes. Everything here is off
  * unless config.json has "ringrx": {"escrow": true}, so upstream behaviour (and upstream's
@@ -32,6 +37,7 @@ Please see LICENSE files in the repository root for full details.
  *   SecurityManager                  escrowedSecretStorageKey / storeTypedKey
  *   ChangeRecoveryKeyBody            storeDefaultKey after the user changes the key
  *   LogoutDialog                     escrowHoldsKey: a plain confirmation at sign out
+ *   Lifecycle.logout                 endSignInSession before the Matrix logout
  *   EncryptionUserSettingsTab        RingRxRecoveryPanel in place of the stock recovery panel
  */
 
@@ -63,8 +69,10 @@ let fetchedFor: string | null = null;
 let settingUpRecovery = false;
 // Whether this page session has checked, at the first "ok" state, that the Engine holds the key.
 let okStateChecked = false;
-// Set when the Engine answered the login fetch with no key (404) or no key for this login (403).
+// Set when the Engine answered the login fetch with no key stored (404).
 let engineLacksKey = false;
+// Set when the Engine holds a key, but this sign-in cannot fetch it (403).
+let signInAgainNeeded = false;
 // A key made here whose PUT failed: retried at the next chance, so it is not lost.
 let pendingStore: { userId: string; keyId: string; recoveryKey: string } | null = null;
 // Whether the "Your messages are protected" notice was shown in this page session.
@@ -143,6 +151,7 @@ export function resetEscrowState(): void {
     settingUpRecovery = false;
     okStateChecked = false;
     engineLacksKey = false;
+    signInAgainNeeded = false;
     announced = false;
     listeners.clear();
     pendingStore = null;
@@ -174,13 +183,37 @@ export function escrowHoldsKey(client: MatrixClient): boolean {
  * Calls the Engine. Token refresh as for any Matrix call, but an error never logs the user out.
  * A PUT answers 204 with no body, so its response is not read as JSON.
  */
-function engineRequest<T>(client: MatrixClient, method: Method, body?: EscrowResponse): Promise<T> {
-    return client.http.authedRequest<T>(method, "/recovery_key", undefined, body, {
+function engineRequest<T>(
+    client: MatrixClient,
+    method: Method,
+    body?: EscrowResponse,
+    path = "/recovery_key",
+    localTimeoutMs?: number,
+): Promise<T> {
+    return client.http.authedRequest<T>(method, path, undefined, body, {
         baseUrl: `https://${client.getDomain()}`,
         prefix: "/synapse",
         inhibitLogoutEmit: true,
-        ...(method === Method.Put ? { rawResponseBody: true } : {}),
+        ...(method === Method.Get ? {} : { rawResponseBody: true }),
+        ...(localTimeoutMs ? { localTimeoutMs } : {}),
     });
+}
+
+/**
+ * Hook for Lifecycle.logout, before the Matrix logout (the token is still valid): ask the
+ * Engine to end this user's MAS browser sessions, so the next sign-in goes through the
+ * Engine's page and can fetch the key. Gives up after 4 seconds and never throws: the
+ * sign-out goes on either way.
+ */
+export async function endSignInSession(client: MatrixClient): Promise<void> {
+    if (!escrowEnabled() || client.isGuest()) return;
+    try {
+        await engineRequest(client, Method.Post, undefined, "/logout", 4000);
+        logger.info("ended the sign-in session");
+    } catch (e) {
+        logger.warn(`could not end the sign-in session: ${describe(e)}`);
+    }
+    resetEscrowState();
 }
 
 /** PUT the recovery key to the Engine. Returns true when it is stored. */
@@ -228,7 +261,8 @@ async function fetchEscrowedKey(client: MatrixClient): Promise<EscrowedKey | nul
         response = await engineRequest<EscrowResponse>(client, Method.Get);
     } catch (e) {
         logger.info(`no escrowed key: ${describe(e)}`);
-        if (e instanceof MatrixError && (e.httpStatus === 404 || e.httpStatus === 403)) engineLacksKey = true;
+        if (e instanceof MatrixError && e.httpStatus === 404) engineLacksKey = true;
+        if (e instanceof MatrixError && e.httpStatus === 403) signInAgainNeeded = true;
         return null;
     }
 
@@ -308,6 +342,26 @@ async function askToEscrowKey(): Promise<boolean> {
 }
 
 /**
+ * The RingRx prompt when the Engine holds the key but this sign-in cannot fetch it: MAS
+ * signed the user in from its own session, not through the Engine's page. Resolves true
+ * when the user chooses to sign in again; false falls back to the stock screen.
+ */
+async function askToSignInAgain(): Promise<boolean> {
+    const { default: Modal } = await import("../Modal");
+    const { default: QuestionDialog } = await import("../components/views/dialogs/QuestionDialog");
+    const { finished } = Modal.createDialog(QuestionDialog, {
+        title: "Sign in again to see your messages",
+        description:
+            "RingRx Chat keeps your recovery key, but this sign-in can't use it. Sign in again " +
+            "with your password and code to read your message history on this device.",
+        button: "Sign in again",
+        cancelButton: "Not now",
+    });
+    const [confirmed] = await finished;
+    return !!confirmed;
+}
+
+/**
  * Hook for MatrixChat.postLoginSetup, when the account already has cross-signing: fetch the
  * escrowed key and use it to verify this device (cross-signing keys from secret storage)
  * and to restore the key backup. Returns true when the device is verified, so the
@@ -320,6 +374,14 @@ export async function unlockWithEscrow(client: MatrixClient): Promise<boolean> {
     try {
         const found = await fetchEscrowedKey(client);
         if (!found) {
+            if (signInAgainNeeded) {
+                if (await askToSignInAgain()) {
+                    logger.info("user chose to sign in again");
+                    const { default: dis } = await import("../dispatcher/dispatcher");
+                    dis.dispatch({ action: "logout" });
+                }
+                return false;
+            }
             if (!engineLacksKey || !(await client.secretStorage.hasKey())) return false;
             // The account has recovery, but the Engine does not hold the key: ask for it once.
             if (!(await askToEscrowKey())) return false;

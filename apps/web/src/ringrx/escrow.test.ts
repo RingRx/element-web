@@ -13,6 +13,7 @@ import { encodeRecoveryKey } from "matrix-js-sdk/src/crypto-api";
 
 import SdkConfig from "../SdkConfig";
 import {
+    endSignInSession,
     escrowEnabled,
     escrowStatus,
     onEscrowChange,
@@ -34,6 +35,8 @@ vi.mock("../utils/device/dehydration", () => ({ initialiseDehydrationIfEnabled: 
 const createDialog = vi.fn();
 vi.mock("../Modal", () => ({ default: { createDialog: (...args: unknown[]) => createDialog(...args) } }));
 vi.mock("../components/views/dialogs/QuestionDialog", () => ({ default: "QuestionDialog" }));
+const dispatch = vi.fn();
+vi.mock("../dispatcher/dispatcher", () => ({ default: { dispatch: (...args: unknown[]) => dispatch(...args) } }));
 const addOrReplaceToast = vi.fn();
 vi.mock("../stores/ToastStore", () => ({
     default: { sharedInstance: () => ({ addOrReplaceToast, dismissToast: vi.fn() }) },
@@ -83,6 +86,7 @@ describe("ringrx escrow", () => {
         localStorage.clear();
         accessSecretStorage.mockClear();
         createDialog.mockReset();
+        dispatch.mockReset();
         addOrReplaceToast.mockReset();
         createDialog.mockReturnValue({ finished: Promise.resolve([false]) });
     });
@@ -98,6 +102,7 @@ describe("ringrx escrow", () => {
             expect(await unlockWithEscrow(client)).toBe(false);
             expect(handleDeviceState(client, "set_up_recovery", vi.fn())).toBe(false);
             storeTypedKey(client, "KEYID", KEY);
+            await endSignInSession(client);
             expect(client.http.authedRequest).not.toHaveBeenCalled();
             expect(escrowHoldsKey(client)).toBe(false);
         });
@@ -155,6 +160,71 @@ describe("ringrx escrow", () => {
             expect(await unlockWithEscrow(client)).toBe(true);
             // The stock key prompt runs inside accessSecretStorage; SecurityManager stores the typed key.
             expect(accessSecretStorage).toHaveBeenCalledTimes(1);
+        });
+
+        it("offers to sign in again when the Engine holds a key this sign-in cannot fetch", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_FORBIDDEN" }, 403));
+            createDialog.mockReturnValue({ finished: Promise.resolve([true]) });
+
+            expect(await unlockWithEscrow(client)).toBe(false);
+
+            expect(createDialog).toHaveBeenCalledTimes(1);
+            expect(createDialog).toHaveBeenCalledWith(
+                "QuestionDialog",
+                expect.objectContaining({ button: "Sign in again", cancelButton: "Not now" }),
+            );
+            expect(dispatch).toHaveBeenCalledWith({ action: "logout" });
+            expect(accessSecretStorage).not.toHaveBeenCalled();
+        });
+
+        it("keeps the stored key when the user does not sign in again", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_FORBIDDEN" }, 403));
+            expect(await unlockWithEscrow(client)).toBe(false);
+            expect(dispatch).not.toHaveBeenCalled();
+
+            // Verified another way: the Engine's key is still the account's key, so no new one is made.
+            const crypto = client.getCrypto() as any;
+            crypto.getActiveSessionBackupVersion = vi.fn().mockResolvedValue("1");
+            crypto.getSecretStorageStatus = vi.fn().mockResolvedValue({ ready: true, defaultKeyId: "KEYID" });
+            crypto.getCrossSigningStatus = vi.fn().mockResolvedValue({
+                privateKeysCachedLocally: { masterKey: true, selfSigningKey: true, userSigningKey: true },
+            });
+            crypto.createRecoveryKeyFromPassphrase = vi.fn();
+            expect(handleDeviceState(client, "ok", vi.fn())).toBe(false);
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            expect(crypto.createRecoveryKeyFromPassphrase).not.toHaveBeenCalled();
+        });
+
+        it("ends the sign-in session at sign-out, and fetches again at the next sign-in", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockRejectedValueOnce(
+                new MatrixError({ errcode: "M_FORBIDDEN" }, 403),
+            );
+            expect(await unlockWithEscrow(client)).toBe(false);
+
+            vi.mocked(client.http.authedRequest).mockResolvedValueOnce(undefined);
+            await endSignInSession(client);
+            expect(client.http.authedRequest).toHaveBeenLastCalledWith(Method.Post, "/logout", undefined, undefined, {
+                baseUrl: "https://dev.example.com",
+                prefix: "/synapse",
+                inhibitLogoutEmit: true,
+                rawResponseBody: true,
+                localTimeoutMs: 4000,
+            });
+
+            vi.mocked(client.http.authedRequest).mockResolvedValue({ key_id: "KEYID", recovery_key: RECOVERY_KEY });
+            expect(await unlockWithEscrow(client)).toBe(true);
+            expect(client.http.authedRequest).toHaveBeenCalledTimes(3);
+        });
+
+        it("never stops a sign-out", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_UNKNOWN" }, 503));
+            await expect(endSignInSession(client)).resolves.toBeUndefined();
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new Error("timeout"));
+            await expect(endSignInSession(client)).resolves.toBeUndefined();
         });
 
         it("does not ask when the account has no recovery at all", async () => {

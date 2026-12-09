@@ -70,6 +70,7 @@ import { clearUploadedMediaCache } from "./utils/UploadedMediaCache";
 import { CallStatusListener } from "./CallStatusListener.ts";
 import { CallStore } from "./stores/CallStore.ts";
 import { ModuleApi } from "./modules/Api.ts";
+import { endSignInSession } from "./ringrx/escrow";
 
 const HOMESERVER_URL_KEY = "mx_hs_url";
 const ID_SERVER_URL_KEY = "mx_is_url";
@@ -1033,6 +1034,8 @@ export async function logout(): Promise<void> {
 
     _isLoggingOut = true;
     void PlatformPeg.get()?.destroyPickleKey(client.getSafeUserId(), client.getDeviceId() ?? "");
+    // [ringrx] end the MAS browser session too, so the next sign-in can fetch the escrowed key (C54)
+    await endSignInSession(client);
 
     try {
         await client.logout(true);
