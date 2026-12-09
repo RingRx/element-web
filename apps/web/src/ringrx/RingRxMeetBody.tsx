@@ -7,8 +7,9 @@ Please see LICENSE files in the repository root for full details.
 
 /*
  * [ringrx] The meeting card (msgtype com.ringrx.meet, see meet.ts): what it is, the dial-in
- * line, and a Join button that opens the meeting in a new window. A card with no valid meeting (or a link that
- * is not https) shows its plain text body only.
+ * line, and a Join button that opens the meeting in a new window, signed in for this user
+ * (joinMeeting). A card with no valid meeting (or a link that is not https) shows its plain
+ * text body only.
  */
 
 import React, { type JSX, useCallback } from "react";
@@ -16,16 +17,19 @@ import { Button } from "@vector-im/compound-web";
 import VideoCallIcon from "@vector-im/compound-design-tokens/assets/web/icons/video-call-solid";
 
 import { type IBodyProps } from "../components/views/messages/IBodyProps";
-import { MEET_MSGTYPE, dialInText, openMeeting, parseMeeting } from "./meet";
+import { useMatrixClientContext } from "../contexts/MatrixClientContext";
+import { MEET_MSGTYPE, dialInText, joinMeeting, parseMeeting } from "./meet";
 
 export default function RingRxMeetBody({ mxEvent, ref }: IBodyProps): JSX.Element {
+    const client = useMatrixClientContext();
     const content = mxEvent.getContent();
     const meeting = parseMeeting(content[MEET_MSGTYPE]);
     const ended = !!meeting && meeting.expires_at > 0 && meeting.expires_at * 1000 < Date.now();
 
+    const joinUrl = meeting?.join_url;
     const onJoin = useCallback(() => {
-        if (meeting) openMeeting(meeting.join_url);
-    }, [meeting]);
+        if (joinUrl) void joinMeeting(client, joinUrl);
+    }, [client, joinUrl]);
 
     if (!meeting) {
         return (

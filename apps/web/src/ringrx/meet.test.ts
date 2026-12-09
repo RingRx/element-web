@@ -14,6 +14,7 @@ import SdkConfig from "../SdkConfig";
 import {
     MEET_MSGTYPE,
     type Meeting,
+    joinMeeting,
     meetEnabled,
     meetingContent,
     openMeeting,
@@ -34,11 +35,18 @@ const MEETING: Meeting = {
     phone: ["+18005551212"],
     expires_at: 2_000_000_000,
 };
+const SIGNED_IN = `${MEETING.join_url}#handoff=CODE&u=bea%40dev.example.com`;
+const ENGINE = {
+    baseUrl: "https://dev.example.com",
+    prefix: "/synapse",
+    inhibitLogoutEmit: true,
+    localTimeoutMs: 15000,
+};
 
 function makeRoom(): Room {
     const client = {
         getDomain: () => "dev.example.com",
-        http: { authedRequest: vi.fn().mockResolvedValue(MEETING) },
+        http: { authedRequest: vi.fn().mockResolvedValue({ ...MEETING, open_url: SIGNED_IN }) },
         sendEvent: vi.fn().mockResolvedValue({ event_id: "$card" }),
     } as unknown as MatrixClient;
     return { roomId: "!room:dev.example.com", client } as unknown as Room;
@@ -118,7 +126,7 @@ describe("ringrx meet", () => {
     });
 
     describe("startMeeting", () => {
-        it("asks the Engine, opens the meeting in the window opened on the click, and posts the card", async () => {
+        it("asks the Engine, opens the signed-in link in the window opened on the click, and posts the card", async () => {
             const pending = pendingWindow();
             open.mockReturnValue(pending);
             const room = makeRoom();
@@ -127,13 +135,14 @@ describe("ringrx meet", () => {
 
             expect(open).toHaveBeenCalledWith("", "_blank");
             expect(pending.opener).toBeNull();
-            expect(room.client.http.authedRequest).toHaveBeenCalledWith(Method.Post, "/meet/start", undefined, {}, {
-                baseUrl: "https://dev.example.com",
-                prefix: "/synapse",
-                inhibitLogoutEmit: true,
-                localTimeoutMs: 15000,
-            });
-            expect(pending.location.replace).toHaveBeenCalledWith(MEETING.join_url);
+            expect(room.client.http.authedRequest).toHaveBeenCalledWith(
+                Method.Post,
+                "/meet/start",
+                undefined,
+                {},
+                ENGINE,
+            );
+            expect(pending.location.replace).toHaveBeenCalledWith(SIGNED_IN);
             expect(room.client.sendEvent).toHaveBeenCalledWith(
                 room.roomId,
                 EventType.RoomMessage,
@@ -148,7 +157,7 @@ describe("ringrx meet", () => {
             await startMeeting(room);
 
             expect(open).toHaveBeenCalledTimes(1);
-            expect(open).toHaveBeenCalledWith(MEETING.join_url, "_blank", "noopener,noreferrer");
+            expect(open).toHaveBeenCalledWith(SIGNED_IN, "_blank", "noopener,noreferrer");
         });
 
         it("closes the window and explains when meetings are off for the user", async () => {
@@ -179,7 +188,56 @@ describe("ringrx meet", () => {
             const room = makeRoom();
             vi.mocked(room.client.sendEvent).mockRejectedValue(new Error("offline"));
             await expect(startMeeting(room)).resolves.toBeUndefined();
-            expect(open).toHaveBeenLastCalledWith(MEETING.join_url, "_blank", "noopener,noreferrer");
+            expect(open).toHaveBeenLastCalledWith(SIGNED_IN, "_blank", "noopener,noreferrer");
+        });
+
+        it("never posts the signed-in link", async () => {
+            const room = makeRoom();
+            await startMeeting(room);
+            const content = vi.mocked(room.client.sendEvent).mock.calls[0][2] as unknown as Record<string, unknown>;
+            expect(JSON.stringify(content)).not.toContain("handoff");
+            expect(content[MEET_MSGTYPE]).toEqual(MEETING);
+        });
+
+        it("opens the plain link when the Engine gives no signed-in one", async () => {
+            const room = makeRoom();
+            vi.mocked(room.client.http.authedRequest).mockResolvedValue({ ...MEETING, open_url: null });
+            await startMeeting(room);
+            expect(open).toHaveBeenCalledWith(MEETING.join_url, "_blank", "noopener,noreferrer");
+        });
+    });
+
+    describe("joinMeeting", () => {
+        it("opens the card's link signed in for this user", async () => {
+            const pending = pendingWindow();
+            open.mockReturnValue(pending);
+            const client = makeRoom().client;
+            vi.mocked(client.http.authedRequest).mockResolvedValue({ url: SIGNED_IN });
+
+            await joinMeeting(client, MEETING.join_url);
+
+            expect(open).toHaveBeenCalledWith("", "_blank");
+            expect(client.http.authedRequest).toHaveBeenCalledWith(
+                Method.Post,
+                "/portal_handoff",
+                undefined,
+                { url: MEETING.join_url },
+                ENGINE,
+            );
+            expect(pending.location.replace).toHaveBeenCalledWith(SIGNED_IN);
+        });
+
+        it("opens the plain link when the Engine refuses it", async () => {
+            const pending = pendingWindow();
+            open.mockReturnValue(pending);
+            const client = makeRoom().client;
+            vi.mocked(client.http.authedRequest).mockRejectedValue(
+                new MatrixError({ errcode: "M_INVALID_PARAM", error: "not_portal_link" }, 422),
+            );
+
+            await joinMeeting(client, MEETING.join_url);
+
+            expect(pending.location.replace).toHaveBeenCalledWith(MEETING.join_url);
         });
     });
 

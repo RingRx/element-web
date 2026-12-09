@@ -13,11 +13,15 @@ Please see LICENSE files in the repository root for full details.
  * button that opens the same link. Element Call, Jitsi and legacy calls never start.
  *
  * Engine API (ENGINE_SPEC.md §I), on the server name, authenticated with the Matrix token:
- *   POST /synapse/meet/start   201 {room_id, name, meeting_id, join_url, phone, expires_at}
- *                              403 not_enabled · 429 rate_limited · 401
- * join_url is the portal's /joinme/<room_id>. The meet client is unchanged: a user signed in to
- * the portal goes through preflight into the room as themselves; the caller is its host. The
- * room is unlocked and internal-only, so only users of the caller's account can join.
+ *   POST /synapse/meet/start       201 {room_id, name, meeting_id, join_url, phone, expires_at,
+ *                                  open_url} · 403 not_enabled · 429 rate_limited · 401
+ *   POST /synapse/portal_handoff   {url} → 200 {url} · 422 not_portal_link · 401
+ * join_url is the portal's /joinme/<room_id>, posted in the card. open_url, and the url
+ * portal_handoff gives, are that link with a one-time portal sign-in in its fragment: opened,
+ * never posted. The portal signs the user in with it (an ordinary portal session), and the meet
+ * client, unchanged, takes them through preflight into the room as themselves; the caller is
+ * its host. Without it (any failure) the plain link opens and the portal asks for a sign-in.
+ * The room is unlocked and internal-only, so only users of the caller's account can join.
  *
  * The card is an m.room.message with msgtype com.ringrx.meet: its body is plain text with the
  * link, so other clients (Element X) show a working link.
@@ -37,7 +41,7 @@ const logger = rootLogger.getChild("ringrx-meet");
 /** The msgtype of a meeting card, and the content key that holds the meeting. */
 export const MEET_MSGTYPE = "com.ringrx.meet";
 
-/** What the Engine returns, and what a card carries under MEET_MSGTYPE. */
+/** What a card carries under MEET_MSGTYPE. */
 export interface Meeting {
     room_id: string;
     name: string;
@@ -45,6 +49,11 @@ export interface Meeting {
     join_url: string;
     phone: string[];
     expires_at: number;
+}
+
+/** What the Engine returns for a new meeting: the card's fields, and the caller's own link. */
+interface StartedMeeting extends Meeting {
+    open_url?: string | null;
 }
 
 /** Rooms with a start in progress: a second click waits for the first. */
@@ -57,13 +66,34 @@ export function meetEnabled(): boolean {
 }
 
 /** Asks the Engine for a new one-time meeting owned by this user. */
-function requestMeeting(client: MatrixClient): Promise<Meeting> {
-    return client.http.authedRequest<Meeting>(Method.Post, "/meet/start", undefined, {}, {
+function requestMeeting(client: MatrixClient): Promise<StartedMeeting> {
+    return client.http.authedRequest<StartedMeeting>(Method.Post, "/meet/start", undefined, {}, engineOptions(client));
+}
+
+/** Asks the Engine for a meeting link signed in for this user. */
+async function requestSignedInLink(client: MatrixClient, joinUrl: string): Promise<string> {
+    const response = await client.http.authedRequest<{ url: string }>(
+        Method.Post,
+        "/portal_handoff",
+        undefined,
+        { url: joinUrl },
+        engineOptions(client),
+    );
+    return response.url;
+}
+
+function engineOptions(client: MatrixClient): {
+    baseUrl: string;
+    prefix: string;
+    inhibitLogoutEmit: boolean;
+    localTimeoutMs: number;
+} {
+    return {
         baseUrl: `https://${client.getDomain()}`,
         prefix: "/synapse",
         inhibitLogoutEmit: true,
         localTimeoutMs: 15000,
-    });
+    };
 }
 
 /**
@@ -99,10 +129,21 @@ export function dialInText(meeting: Meeting): string | null {
     return `Dial in: ${meeting.phone[0]}, meeting ID ${meeting.meeting_id}`;
 }
 
-/** The content of the card for a meeting. */
+/**
+ * The content of the card for a meeting. The fields are picked one by one, so the caller's
+ * signed-in link (open_url) never reaches the room.
+ */
 export function meetingContent(meeting: Meeting): Record<string, unknown> {
     const dialIn = dialInText(meeting);
     const url = meeting.join_url;
+    const card: Meeting = {
+        room_id: meeting.room_id,
+        name: meeting.name,
+        meeting_id: meeting.meeting_id,
+        join_url: meeting.join_url,
+        phone: meeting.phone,
+        expires_at: meeting.expires_at,
+    };
     return {
         msgtype: MEET_MSGTYPE,
         body: `Started a meeting. Join: ${url}` + (dialIn ? `\n${dialIn}` : ""),
@@ -110,7 +151,7 @@ export function meetingContent(meeting: Meeting): Record<string, unknown> {
         formatted_body:
             `Started a meeting. <a href="${escapeHtml(url)}">Join the meeting</a>` +
             (dialIn ? `<br>${escapeHtml(dialIn)}` : ""),
-        [MEET_MSGTYPE]: meeting,
+        [MEET_MSGTYPE]: card,
     };
 }
 
@@ -172,7 +213,7 @@ export async function startMeeting(room: Room): Promise<void> {
     starting.add(room.roomId);
     const pending = openPendingWindow();
     try {
-        let meeting: Meeting;
+        let meeting: StartedMeeting;
         try {
             meeting = await requestMeeting(room.client);
         } catch (e) {
@@ -181,7 +222,7 @@ export async function startMeeting(room: Room): Promise<void> {
             await showStartError(e);
             return;
         }
-        openMeeting(meeting.join_url, pending);
+        openMeeting(meeting.open_url || meeting.join_url, pending);
         try {
             // The content is a RingRx msgtype, which the SDK's message types do not list.
             await room.client.sendEvent(room.roomId, EventType.RoomMessage, meetingContent(meeting) as never);
@@ -191,4 +232,19 @@ export async function startMeeting(room: Room): Promise<void> {
     } finally {
         starting.delete(room.roomId);
     }
+}
+
+/**
+ * A card's Join button: opens the meeting signed in for this user. When the Engine cannot sign
+ * the link in, the plain link opens and the portal asks for a sign-in. Never throws.
+ */
+export async function joinMeeting(client: MatrixClient, joinUrl: string): Promise<void> {
+    const pending = openPendingWindow();
+    let url = joinUrl;
+    try {
+        url = await requestSignedInLink(client, joinUrl);
+    } catch (e) {
+        logger.warn(`could not sign the meeting link in: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    openMeeting(url, pending);
 }
