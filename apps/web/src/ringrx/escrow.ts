@@ -24,7 +24,9 @@ Please see LICENSE files in the repository root for full details.
  * sign-in did not come through the Engine's page (MAS reused its own browser session).
  *
  * Sign-out calls POST /synapse/logout first, which ends the user's MAS browser sessions,
- * so the next sign-in always comes through the Engine's page and can fetch the key.
+ * so the next sign-in always comes through the Engine's page and can fetch the key. It also
+ * asks the MAS host to expire this browser's MAS cookie (POST /ringrx/forget-session,
+ * answered by HAProxy), else MAS shows "Session terminated" at the next sign-in (MAS #6053).
  *
  * Rules: the key is never written to storage, logs or rageshakes. Everything here is off
  * unless config.json has "ringrx": {"escrow": true}, so upstream behaviour (and upstream's
@@ -207,13 +209,36 @@ function engineRequest<T>(
  */
 export async function endSignInSession(client: MatrixClient): Promise<void> {
     if (!escrowEnabled() || client.isGuest()) return;
-    try {
-        await engineRequest(client, Method.Post, undefined, "/logout", 4000);
-        logger.info("ended the sign-in session");
-    } catch (e) {
-        logger.warn(`could not end the sign-in session: ${describe(e)}`);
-    }
+    const endSession = async (): Promise<void> => {
+        try {
+            await engineRequest(client, Method.Post, undefined, "/logout", 4000);
+            logger.info("ended the sign-in session");
+        } catch (e) {
+            logger.warn(`could not end the sign-in session: ${describe(e)}`);
+        }
+    };
+    await Promise.all([endSession(), forgetMasCookie(client)]);
     resetEscrowState();
+}
+
+/**
+ * Expires this browser's MAS session cookie. The MAS host is the auth issuer; HAProxy there
+ * answers /ringrx/forget-session for the RingRx Chat origin. The client and MAS are on the
+ * same site, so the browser sends and accepts the cookie. Never throws.
+ */
+async function forgetMasCookie(client: MatrixClient): Promise<void> {
+    try {
+        const { issuer } = await client.getAuthMetadata();
+        const response = await fetch(new URL("/ringrx/forget-session", issuer), {
+            method: "POST",
+            credentials: "include",
+            signal: AbortSignal.timeout(4000),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        logger.info("forgot the MAS browser session");
+    } catch (e) {
+        logger.warn(`could not forget the MAS browser session: ${e instanceof Error ? e.message : "error"}`);
+    }
 }
 
 /** PUT the recovery key to the Engine. Returns true when it is stored. */

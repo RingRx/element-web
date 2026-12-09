@@ -69,6 +69,7 @@ function makeClient(
         getSafeUserId: () => "@alice:dev.example.com",
         getDomain: () => "dev.example.com",
         isGuest: () => false,
+        getAuthMetadata: vi.fn().mockResolvedValue({ issuer: "https://auth.dev.example.com/" }),
         getCrypto: () => crypto,
         http: { authedRequest: vi.fn() },
         secretStorage: {
@@ -219,12 +220,34 @@ describe("ringrx escrow", () => {
             expect(client.http.authedRequest).toHaveBeenCalledTimes(3);
         });
 
+        it("expires the MAS cookie at sign-out", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockResolvedValue(undefined);
+            const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+            vi.stubGlobal("fetch", fetchMock);
+            try {
+                await endSignInSession(client);
+            } finally {
+                vi.unstubAllGlobals();
+            }
+            expect(fetchMock).toHaveBeenCalledWith(
+                new URL("https://auth.dev.example.com/ringrx/forget-session"),
+                expect.objectContaining({ method: "POST", credentials: "include" }),
+            );
+        });
+
         it("never stops a sign-out", async () => {
             const client = makeClient();
             vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_UNKNOWN" }, 503));
-            await expect(endSignInSession(client)).resolves.toBeUndefined();
-            vi.mocked(client.http.authedRequest).mockRejectedValue(new Error("timeout"));
-            await expect(endSignInSession(client)).resolves.toBeUndefined();
+            vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+            try {
+                await expect(endSignInSession(client)).resolves.toBeUndefined();
+                vi.mocked(client.http.authedRequest).mockRejectedValue(new Error("timeout"));
+                vi.mocked(client.getAuthMetadata).mockRejectedValue(new Error("no metadata"));
+                await expect(endSignInSession(client)).resolves.toBeUndefined();
+            } finally {
+                vi.unstubAllGlobals();
+            }
         });
 
         it("does not ask when the account has no recovery at all", async () => {

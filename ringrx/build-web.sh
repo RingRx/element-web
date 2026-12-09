@@ -60,6 +60,9 @@ package)
     DIR="element-$VERSION"
     cp -r apps/web/webapp "$STAGE/$DIR"
     rm -f "$STAGE/$DIR/config.json"
+    # As upstream's scripts/package.sh: the web client polls /version and reloads when it
+    # differs from the version it was built with.
+    printf '%s\n' "$VERSION" > "$STAGE/$DIR/version"
     cp apps/desktop/ringrx/release/config.json "$STAGE/$DIR/config.ringrx.json"
     tar --owner=0 --group=0 -czf "$OUT/$DIR.tar.gz" -C "$STAGE" "$DIR"
     echo "Packaged $OUT/$DIR.tar.gz"
