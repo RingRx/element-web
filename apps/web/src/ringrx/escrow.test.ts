@@ -28,6 +28,9 @@ vi.mock("../SecurityManager", () => ({
     withSecretStorageKeyCache: async (func: () => Promise<void>) => func(),
 }));
 vi.mock("../utils/device/dehydration", () => ({ initialiseDehydrationIfEnabled: vi.fn() }));
+const createDialog = vi.fn();
+vi.mock("../Modal", () => ({ default: { createDialog: (...args: unknown[]) => createDialog(...args) } }));
+vi.mock("../components/views/dialogs/QuestionDialog", () => ({ default: "QuestionDialog" }));
 vi.mock("../utils/crypto/resetKeyBackup", () => ({ resetKeyBackupAndWait: vi.fn() }));
 vi.mock("../device-listener", () => ({
     RECOVERY_ACCOUNT_DATA_KEY: "io.element.recovery",
@@ -42,7 +45,9 @@ vi.mock("../device-listener", () => ({
 const KEY = new Uint8Array(32).fill(7);
 const RECOVERY_KEY = encodeRecoveryKey(KEY)!;
 
-function makeClient(overrides: { defaultKeyId?: string | null; keyMatches?: boolean } = {}): MatrixClient {
+function makeClient(
+    overrides: { defaultKeyId?: string | null; keyMatches?: boolean; hasRecovery?: boolean } = {},
+): MatrixClient {
     const crypto = {
         getKeyBackupInfo: vi.fn().mockResolvedValue({ version: "1" }),
         loadSessionBackupPrivateKeyFromSecretStorage: vi.fn().mockResolvedValue(undefined),
@@ -56,6 +61,7 @@ function makeClient(overrides: { defaultKeyId?: string | null; keyMatches?: bool
         getCrypto: () => crypto,
         http: { authedRequest: vi.fn() },
         secretStorage: {
+            hasKey: vi.fn().mockResolvedValue(overrides.hasRecovery ?? true),
             getDefaultKeyId: vi.fn().mockResolvedValue(overrides.defaultKeyId === undefined ? "KEYID" : overrides.defaultKeyId),
             getKey: vi.fn().mockResolvedValue(["KEYID", { algorithm: "m.secret_storage.v1.aes-hmac-sha2" }]),
             checkKey: vi.fn().mockResolvedValue(overrides.keyMatches ?? true),
@@ -68,6 +74,8 @@ describe("ringrx escrow", () => {
         resetEscrowState();
         localStorage.clear();
         accessSecretStorage.mockClear();
+        createDialog.mockReset();
+        createDialog.mockReturnValue({ finished: Promise.resolve([false]) });
     });
 
     afterEach(() => {
@@ -119,12 +127,63 @@ describe("ringrx escrow", () => {
             expect(client.http.authedRequest).toHaveBeenCalledTimes(1);
         });
 
-        it("falls back when nothing is stored", async () => {
+        it("asks for the recovery key when the Engine has none, and falls back if the user has none", async () => {
             const client = makeClient();
             vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_NOT_FOUND" }, 404));
             expect(await unlockWithEscrow(client)).toBe(false);
+            expect(createDialog).toHaveBeenCalledWith(
+                "QuestionDialog",
+                expect.objectContaining({ button: "Enter recovery key", cancelButton: "I don't have it" }),
+            );
             expect(accessSecretStorage).not.toHaveBeenCalled();
             expect(escrowHoldsKey(client)).toBe(false);
+        });
+
+        it("unlocks with the key the user enters when the Engine has none", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_NOT_FOUND" }, 404));
+            createDialog.mockReturnValue({ finished: Promise.resolve([true]) });
+            expect(await unlockWithEscrow(client)).toBe(true);
+            // The stock key prompt runs inside accessSecretStorage; SecurityManager stores the typed key.
+            expect(accessSecretStorage).toHaveBeenCalledTimes(1);
+        });
+
+        it("does not ask when the account has no recovery at all", async () => {
+            const client = makeClient({ hasRecovery: false });
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_NOT_FOUND" }, 404));
+            expect(await unlockWithEscrow(client)).toBe(false);
+            expect(createDialog).not.toHaveBeenCalled();
+        });
+
+        it("does not ask when the Engine is unreachable", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_UNKNOWN" }, 503));
+            expect(await unlockWithEscrow(client)).toBe(false);
+            expect(createDialog).not.toHaveBeenCalled();
+        });
+
+        it("makes and stores a new recovery key after the user verified another way", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockRejectedValueOnce(
+                new MatrixError({ errcode: "M_NOT_FOUND" }, 404),
+            );
+            expect(await unlockWithEscrow(client)).toBe(false);
+
+            // Later: verified from another device; the account still has its old recovery key.
+            const crypto = client.getCrypto() as any;
+            crypto.getActiveSessionBackupVersion = vi.fn().mockResolvedValue("1");
+            crypto.getSecretStorageStatus = vi.fn().mockResolvedValue({ ready: true, defaultKeyId: "OLD" });
+            crypto.getCrossSigningStatus = vi.fn().mockResolvedValue({
+                privateKeysCachedLocally: { masterKey: true, selfSigningKey: true, userSigningKey: true },
+            });
+            crypto.createRecoveryKeyFromPassphrase = vi.fn().mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
+            crypto.bootstrapSecretStorage = vi.fn().mockResolvedValue(undefined);
+            (client as any).setAccountData = vi.fn().mockResolvedValue(undefined);
+            vi.mocked(client.http.authedRequest).mockResolvedValue(undefined);
+
+            expect(handleDeviceState(client, "ok", vi.fn())).toBe(false);
+            await vi.waitFor(() => expect(escrowHoldsKey(client)).toBe(true));
+            expect(crypto.bootstrapSecretStorage).toHaveBeenCalledWith(expect.objectContaining({ setupNewSecretStorage: true }));
         });
 
         it("ignores a key that is not the account's default secret storage key", async () => {
@@ -188,10 +247,14 @@ describe("ringrx escrow", () => {
             const crypto = client.getCrypto() as any;
             crypto.getActiveSessionBackupVersion = vi.fn().mockResolvedValue("1");
             crypto.getSecretStorageStatus = vi.fn().mockResolvedValue({ ready: true, defaultKeyId: "KEYID" });
-            crypto.getCrossSigningStatus = vi.fn();
+            crypto.getCrossSigningStatus = vi.fn().mockResolvedValue({
+                privateKeysCachedLocally: { masterKey: true, selfSigningKey: true, userSigningKey: true },
+            });
+            crypto.bootstrapSecretStorage = vi.fn();
             expect(handleDeviceState(client, "ok", vi.fn())).toBe(false);
             await vi.waitFor(() => expect(crypto.getSecretStorageStatus).toHaveBeenCalled());
-            expect(crypto.getCrossSigningStatus).not.toHaveBeenCalled();
+            await new Promise((r) => setTimeout(r, 10));
+            expect(crypto.bootstrapSecretStorage).not.toHaveBeenCalled();
             expect(client.http.authedRequest).not.toHaveBeenCalled();
         });
 
