@@ -14,8 +14,10 @@ import SdkConfig from "../SdkConfig";
 import {
     MEET_MSGTYPE,
     type Meeting,
+    type SpaceLookup,
     joinMeeting,
     meetEnabled,
+    meetingTitle,
     meetingContent,
     openMeeting,
     parseMeeting,
@@ -26,6 +28,10 @@ import {
 const createDialog = vi.fn();
 vi.mock("../Modal", () => ({ default: { createDialog: (...args: unknown[]) => createDialog(...args) } }));
 vi.mock("../components/views/dialogs/ErrorDialog", () => ({ default: "ErrorDialog" }));
+const dmUserFor = vi.fn<(roomId: string) => string | undefined>();
+vi.mock("../utils/DMRoomMap", () => ({
+    default: { shared: () => ({ getUserIdForRoomId: (roomId: string) => dmUserFor(roomId) }) },
+}));
 
 const MEETING: Meeting = {
     room_id: "123456789",
@@ -43,13 +49,32 @@ const ENGINE = {
     localTimeoutMs: 15000,
 };
 
-function makeRoom(): Room {
+const NAMES: Record<string, string> = {
+    "@bea:dev.example.com": "Bea Smith",
+    "@cal:dev.example.com": "Cal Jones",
+};
+
+function makeRoom(name = "General"): Room {
     const client = {
         getDomain: () => "dev.example.com",
+        getSafeUserId: () => "@bea:dev.example.com",
+        getUser: () => null,
         http: { authedRequest: vi.fn().mockResolvedValue({ ...MEETING, open_url: SIGNED_IN }) },
         sendEvent: vi.fn().mockResolvedValue({ event_id: "$card" }),
     } as unknown as MatrixClient;
-    return { roomId: "!room:dev.example.com", client } as unknown as Room;
+    return {
+        roomId: "!room:dev.example.com",
+        name,
+        client,
+        getMember: (userId: string) => (NAMES[userId] ? { name: NAMES[userId] } : null),
+    } as unknown as Room;
+}
+
+function spaces(active: string, ...parents: Array<[string, string]>): SpaceLookup {
+    return {
+        activeSpace: active,
+        getParents: () => parents.map(([roomId, name]) => ({ roomId, name }) as Room),
+    };
 }
 
 function pendingWindow(): Window {
@@ -67,6 +92,7 @@ describe("ringrx meet", () => {
 
     beforeEach(() => {
         createDialog.mockReset();
+        dmUserFor.mockReset();
         open = vi.spyOn(window, "open").mockReturnValue(null);
     });
 
@@ -139,7 +165,7 @@ describe("ringrx meet", () => {
                 Method.Post,
                 "/meet/start",
                 undefined,
-                {},
+                { title: "General" },
                 ENGINE,
             );
             expect(pending.location.replace).toHaveBeenCalledWith(SIGNED_IN);
@@ -204,6 +230,33 @@ describe("ringrx meet", () => {
             vi.mocked(room.client.http.authedRequest).mockResolvedValue({ ...MEETING, open_url: null });
             await startMeeting(room);
             expect(open).toHaveBeenCalledWith(MEETING.join_url, "_blank", "noopener,noreferrer");
+        });
+    });
+
+    describe("meetingTitle", () => {
+        it("names a DM after the caller and the other person", () => {
+            dmUserFor.mockReturnValue("@cal:dev.example.com");
+            expect(meetingTitle(makeRoom("Cal Jones"))).toBe("Bea Smith & Cal Jones");
+        });
+
+        it("names a room after its space and itself, preferring the space being viewed", () => {
+            const lookup = spaces("!siply", ["!other", "Other"], ["!siply", "Siply"]);
+            expect(meetingTitle(makeRoom(), lookup)).toBe("Siply - General");
+            expect(meetingTitle(makeRoom(), spaces("!home", ["!other", "Other"]))).toBe("Other - General");
+        });
+
+        it("names a room outside any space after itself", () => {
+            expect(meetingTitle(makeRoom(), spaces("!home"))).toBe("General");
+            expect(meetingTitle(makeRoom())).toBe("General");
+        });
+
+        it("goes to the Engine with the meeting", async () => {
+            dmUserFor.mockReturnValue("@cal:dev.example.com");
+            const room = makeRoom("Cal Jones");
+            await startMeeting(room);
+            expect(vi.mocked(room.client.http.authedRequest).mock.calls[0][3]).toEqual({
+                title: "Bea Smith & Cal Jones",
+            });
         });
     });
 

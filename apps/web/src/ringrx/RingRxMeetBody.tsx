@@ -6,7 +6,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 /*
- * [ringrx] The meeting card (msgtype com.ringrx.meet, see meet.ts): what it is, the dial-in
+ * [ringrx] The meeting card (msgtype com.ringrx.meet, see meet.ts): its name, the dial-in
  * line, and a Join button that opens the meeting in a new window, signed in for this user
  * (joinMeeting). A card with no valid meeting (or a link that is not https) shows its plain
  * text body only.
@@ -46,7 +46,12 @@ export default function RingRxMeetBody({ mxEvent, ref }: IBodyProps): JSX.Elemen
             ref={ref}
             style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--cpd-space-2x)" }}
         >
-            <span style={{ font: "var(--cpd-font-body-md-semibold)" }}>{ended ? "Meeting ended" : "Meeting"}</span>
+            <span style={{ font: "var(--cpd-font-body-md-semibold)" }}>{meeting.name || "Meeting"}</span>
+            {ended && (
+                <span style={{ color: "var(--cpd-color-text-secondary)", font: "var(--cpd-font-body-sm-regular)" }}>
+                    This meeting has ended
+                </span>
+            )}
             {!ended && dialIn && (
                 <span style={{ color: "var(--cpd-color-text-secondary)", font: "var(--cpd-font-body-sm-regular)" }}>
                     {dialIn}

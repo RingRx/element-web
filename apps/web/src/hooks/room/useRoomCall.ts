@@ -389,9 +389,9 @@ export const useRoomCall = (
     const ringrxMeetClick = useCallback(
         (evt: React.MouseEvent | undefined): void => {
             evt?.stopPropagation();
-            void startMeeting(room);
+            void startMeeting(room, sdkContext.spaceStore);
         },
-        [room],
+        [room, sdkContext.spaceStore],
     );
     if (meetEnabled()) {
         return {

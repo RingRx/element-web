@@ -13,8 +13,8 @@ Please see LICENSE files in the repository root for full details.
  * button that opens the same link. Element Call, Jitsi and legacy calls never start.
  *
  * Engine API (ENGINE_SPEC.md §I), on the server name, authenticated with the Matrix token:
- *   POST /synapse/meet/start       201 {room_id, name, meeting_id, join_url, phone, expires_at,
- *                                  open_url} · 403 not_enabled · 429 rate_limited · 401
+ *   POST /synapse/meet/start       {title} → 201 {room_id, name, meeting_id, join_url, phone,
+ *                                  expires_at, open_url} · 403 not_enabled · 429 rate_limited · 401
  *   POST /synapse/portal_handoff   {url} → 200 {url} · 422 not_portal_link · 401
  * join_url is the portal's /joinme/<room_id>, posted in the card. open_url, and the url
  * portal_handoff gives, are that link with a one-time portal sign-in in its fragment: opened,
@@ -27,7 +27,8 @@ Please see LICENSE files in the repository root for full details.
  * link, so other clients (Element X) show a working link.
  *
  * Hooks in upstream files:
- *   useRoomCall     with meetEnabled(), the call button calls startMeeting (one button)
+ *   useRoomCall     with meetEnabled(), the call button calls startMeeting (one button), with the
+ *                   space store for the meeting title (meetingTitle)
  *   MessageEvent    renders com.ringrx.meet with RingRxMeetBody
  */
 
@@ -35,8 +36,15 @@ import { EventType, Method, MatrixError, type MatrixClient, type Room } from "ma
 import { logger as rootLogger } from "matrix-js-sdk/src/logger";
 
 import SdkConfig from "../SdkConfig";
+import DMRoomMap from "../utils/DMRoomMap";
 
 const logger = rootLogger.getChild("ringrx-meet");
+
+/** The parts of Element's space store the meeting title needs. */
+export interface SpaceLookup {
+    activeSpace: string;
+    getParents(roomId: string): Room[];
+}
 
 /** The msgtype of a meeting card, and the content key that holds the meeting. */
 export const MEET_MSGTYPE = "com.ringrx.meet";
@@ -66,8 +74,14 @@ export function meetEnabled(): boolean {
 }
 
 /** Asks the Engine for a new one-time meeting owned by this user. */
-function requestMeeting(client: MatrixClient): Promise<StartedMeeting> {
-    return client.http.authedRequest<StartedMeeting>(Method.Post, "/meet/start", undefined, {}, engineOptions(client));
+function requestMeeting(client: MatrixClient, title: string): Promise<StartedMeeting> {
+    return client.http.authedRequest<StartedMeeting>(
+        Method.Post,
+        "/meet/start",
+        undefined,
+        { title },
+        engineOptions(client),
+    );
 }
 
 /** Asks the Engine for a meeting link signed in for this user. */
@@ -205,17 +219,36 @@ async function showStartError(e: unknown): Promise<void> {
 }
 
 /**
+ * The meeting's title; the Engine adds " huddle". A DM: "<caller> & <other>". A room:
+ * "<space> - <room>", with the space being viewed when it holds the room, else the room's first
+ * parent space; the room alone outside a space.
+ */
+export function meetingTitle(room: Room, spaces?: SpaceLookup): string {
+    const client = room.client;
+    const me = client.getSafeUserId();
+    const otherId = DMRoomMap.shared()?.getUserIdForRoomId(room.roomId);
+    if (otherId) {
+        const myName = room.getMember(me)?.name ?? client.getUser(me)?.displayName ?? me;
+        const otherName = room.getMember(otherId)?.name ?? otherId;
+        return `${myName} & ${otherName}`;
+    }
+    const parents = spaces?.getParents(room.roomId) ?? [];
+    const space = parents.find((parent) => parent.roomId === spaces?.activeSpace) ?? parents[0];
+    return space ? `${space.name} - ${room.name}` : room.name;
+}
+
+/**
  * The call button: a new meeting, opened for the caller and posted in the room. Never throws.
  * A failure to post the card shows in the timeline as an unsent message, as for any message.
  */
-export async function startMeeting(room: Room): Promise<void> {
+export async function startMeeting(room: Room, spaces?: SpaceLookup): Promise<void> {
     if (starting.has(room.roomId)) return;
     starting.add(room.roomId);
     const pending = openPendingWindow();
     try {
         let meeting: StartedMeeting;
         try {
-            meeting = await requestMeeting(room.client);
+            meeting = await requestMeeting(room.client, meetingTitle(room, spaces));
         } catch (e) {
             logger.warn(`could not start a meeting: ${e instanceof Error ? e.message : String(e)}`);
             pending?.close();
