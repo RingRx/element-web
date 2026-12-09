@@ -6,7 +6,8 @@
     "force_verification": true,
     "brand": "RingRx Chat",
     "ringrx": {
-        "escrow": true
+        "escrow": true,
+        "meet": true
     },
     "branding": {
         "logo_link_url": "https://ringrx.com",

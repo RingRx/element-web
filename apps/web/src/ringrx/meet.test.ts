@@ -1,0 +1,196 @@
+/*
+Copyright 2026 RingRx
+
+SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+Please see LICENSE files in the repository root for full details.
+*/
+
+// @vitest-environment happy-dom
+
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
+import { EventType, MatrixError, Method, type MatrixClient, type Room } from "matrix-js-sdk/src/matrix";
+
+import SdkConfig from "../SdkConfig";
+import {
+    MEET_MSGTYPE,
+    type Meeting,
+    meetEnabled,
+    meetingContent,
+    openMeeting,
+    parseMeeting,
+    startErrorText,
+    startMeeting,
+} from "./meet";
+
+const createDialog = vi.fn();
+vi.mock("../Modal", () => ({ default: { createDialog: (...args: unknown[]) => createDialog(...args) } }));
+vi.mock("../components/views/dialogs/ErrorDialog", () => ({ default: "ErrorDialog" }));
+
+const MEETING: Meeting = {
+    room_id: "123456789",
+    name: "Bea Smith huddle",
+    meeting_id: "123-456-789",
+    join_url: "https://portal.dev.example.com/joinme/123456789",
+    phone: ["+18005551212"],
+    expires_at: 2_000_000_000,
+};
+
+function makeRoom(): Room {
+    const client = {
+        getDomain: () => "dev.example.com",
+        http: { authedRequest: vi.fn().mockResolvedValue(MEETING) },
+        sendEvent: vi.fn().mockResolvedValue({ event_id: "$card" }),
+    } as unknown as MatrixClient;
+    return { roomId: "!room:dev.example.com", client } as unknown as Room;
+}
+
+function pendingWindow(): Window {
+    return {
+        opener: {},
+        closed: false,
+        close: vi.fn(),
+        location: { replace: vi.fn() },
+        document: { title: "", body: { textContent: "" } },
+    } as unknown as Window;
+}
+
+describe("ringrx meet", () => {
+    let open: MockInstance<typeof window.open>;
+
+    beforeEach(() => {
+        createDialog.mockReset();
+        open = vi.spyOn(window, "open").mockReturnValue(null);
+    });
+
+    afterEach(() => {
+        SdkConfig.reset();
+        open.mockRestore();
+        delete (window as unknown as { electron?: unknown }).electron;
+    });
+
+    it("is off unless config.json turns it on", () => {
+        expect(meetEnabled()).toBe(false);
+        SdkConfig.put({ ringrx: { escrow: true } } as never);
+        expect(meetEnabled()).toBe(false);
+        SdkConfig.put({ ringrx: { meet: true } } as never);
+        expect(meetEnabled()).toBe(true);
+    });
+
+    describe("parseMeeting", () => {
+        it("reads a card's meeting", () => {
+            expect(parseMeeting(MEETING)).toEqual(MEETING);
+        });
+
+        it("refuses a link that is not https", () => {
+            expect(parseMeeting({ ...MEETING, join_url: "javascript:alert(1)" })).toBeNull();
+            expect(parseMeeting({ ...MEETING, join_url: "http://portal.dev.example.com/joinme/1" })).toBeNull();
+            expect(parseMeeting({ ...MEETING, join_url: "not a url" })).toBeNull();
+            expect(parseMeeting(undefined)).toBeNull();
+        });
+
+        it("drops fields of the wrong type", () => {
+            expect(parseMeeting({ join_url: MEETING.join_url, phone: ["+1", 2], expires_at: "soon" })).toEqual({
+                room_id: "",
+                name: "",
+                meeting_id: "",
+                join_url: MEETING.join_url,
+                phone: ["+1"],
+                expires_at: 0,
+            });
+        });
+    });
+
+    it("makes a card with a plain-text link for other clients", () => {
+        const content = meetingContent(MEETING);
+        expect(content.msgtype).toBe(MEET_MSGTYPE);
+        expect(content.body).toBe(
+            `Started a meeting. Join: ${MEETING.join_url}\nDial in: +18005551212, meeting ID 123-456-789`,
+        );
+        expect(content.formatted_body).toContain(`<a href="${MEETING.join_url}">Join the meeting</a>`);
+        expect(content[MEET_MSGTYPE]).toEqual(MEETING);
+    });
+
+    it("escapes the link in the HTML body", () => {
+        const content = meetingContent({ ...MEETING, phone: [], join_url: 'https://x.example/a"><b>' });
+        expect(content.formatted_body).toBe(
+            'Started a meeting. <a href="https://x.example/a&#34;&#62;&#60;b&#62;">Join the meeting</a>',
+        );
+    });
+
+    describe("startMeeting", () => {
+        it("asks the Engine, opens the meeting in the window opened on the click, and posts the card", async () => {
+            const pending = pendingWindow();
+            open.mockReturnValue(pending);
+            const room = makeRoom();
+
+            await startMeeting(room);
+
+            expect(open).toHaveBeenCalledWith("", "_blank");
+            expect(pending.opener).toBeNull();
+            expect(room.client.http.authedRequest).toHaveBeenCalledWith(Method.Post, "/meet/start", undefined, {}, {
+                baseUrl: "https://dev.example.com",
+                prefix: "/synapse",
+                inhibitLogoutEmit: true,
+                localTimeoutMs: 15000,
+            });
+            expect(pending.location.replace).toHaveBeenCalledWith(MEETING.join_url);
+            expect(room.client.sendEvent).toHaveBeenCalledWith(
+                room.roomId,
+                EventType.RoomMessage,
+                meetingContent(MEETING),
+            );
+        });
+
+        it("in the desktop app, opens the link in the system browser once the Engine answers", async () => {
+            (window as unknown as { electron?: unknown }).electron = {};
+            const room = makeRoom();
+
+            await startMeeting(room);
+
+            expect(open).toHaveBeenCalledTimes(1);
+            expect(open).toHaveBeenCalledWith(MEETING.join_url, "_blank", "noopener,noreferrer");
+        });
+
+        it("closes the window and explains when meetings are off for the user", async () => {
+            const pending = pendingWindow();
+            open.mockReturnValue(pending);
+            const room = makeRoom();
+            vi.mocked(room.client.http.authedRequest).mockRejectedValue(
+                new MatrixError({ errcode: "M_FORBIDDEN", error: "not_enabled" }, 403),
+            );
+
+            await startMeeting(room);
+
+            expect(pending.close).toHaveBeenCalled();
+            expect(room.client.sendEvent).not.toHaveBeenCalled();
+            expect(createDialog).toHaveBeenCalledWith("ErrorDialog", {
+                title: "Couldn't start the meeting",
+                description: startErrorText(new MatrixError({}, 403)),
+            });
+        });
+
+        it("starts one meeting for a double click", async () => {
+            const room = makeRoom();
+            await Promise.all([startMeeting(room), startMeeting(room)]);
+            expect(room.client.http.authedRequest).toHaveBeenCalledTimes(1);
+        });
+
+        it("keeps the meeting open when the card cannot be posted", async () => {
+            const room = makeRoom();
+            vi.mocked(room.client.sendEvent).mockRejectedValue(new Error("offline"));
+            await expect(startMeeting(room)).resolves.toBeUndefined();
+            expect(open).toHaveBeenLastCalledWith(MEETING.join_url, "_blank", "noopener,noreferrer");
+        });
+    });
+
+    it("names each refusal", () => {
+        expect(startErrorText(new MatrixError({}, 403))).toMatch(/aren't turned on/);
+        expect(startErrorText(new MatrixError({}, 429))).toMatch(/last hour/);
+        expect(startErrorText(new Error("network"))).toMatch(/could not be started/);
+    });
+
+    it("opens a card's link in a new window without access to this one", () => {
+        openMeeting(MEETING.join_url);
+        expect(open).toHaveBeenCalledWith(MEETING.join_url, "_blank", "noopener,noreferrer");
+    });
+});

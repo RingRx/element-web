@@ -41,6 +41,7 @@ import { useScopedRoomContext } from "../../contexts/ScopedRoomContext";
 import { SDKContext } from "../../contexts/SDKContext.ts";
 import SdkConfig from "../../SdkConfig";
 import { ensureSlotOpen } from "../../utils/room/rtcSlot";
+import { meetEnabled, startMeeting } from "../../ringrx/meet"; // [ringrx]
 
 const logger = rootLogger.getChild("useRoomCall");
 
@@ -381,6 +382,31 @@ export const useRoomCall = (
     if ((memberCount > 2 && !widgetsFeatureEnabled) || !voipFeatureEnabled || roomDoesNotExist) {
         hideVoiceCallButton = true;
         hideVideoCallButton = true;
+    }
+
+    // [ringrx] Calls are RingRx Meet meetings (ringrx/meet.ts): one button, which starts a
+    // meeting. Element Call, Jitsi and legacy calls never start.
+    const ringrxMeetClick = useCallback(
+        (evt: React.MouseEvent | undefined): void => {
+            evt?.stopPropagation();
+            void startMeeting(room);
+        },
+        [room],
+    );
+    if (meetEnabled()) {
+        return {
+            voiceCallDisabledReason: null,
+            voiceCallClick: ringrxMeetClick,
+            videoCallDisabledReason: null,
+            videoCallClick: ringrxMeetClick,
+            toggleCallMaximized,
+            isViewingCall: false,
+            isConnectedToCall: false,
+            activeCallSessionType: null,
+            callOptions: [PlatformCallType.LegacyCall],
+            showVoiceCallButton: false,
+            showVideoCallButton: voipFeatureEnabled && !roomDoesNotExist,
+        };
     }
 
     /**
