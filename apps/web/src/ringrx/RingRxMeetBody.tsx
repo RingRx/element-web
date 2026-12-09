@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 
 /*
  * [ringrx] The meeting card (msgtype com.ringrx.meet, see meet.ts): what it is, the dial-in
- * line, and a Join button that opens the meeting. A card with no valid meeting (or a link that
+ * line, and a Join button that opens the meeting in a new window. A card with no valid meeting (or a link that
  * is not https) shows its plain text body only.
  */
 
@@ -23,13 +23,9 @@ export default function RingRxMeetBody({ mxEvent, ref }: IBodyProps): JSX.Elemen
     const meeting = parseMeeting(content[MEET_MSGTYPE]);
     const ended = !!meeting && meeting.expires_at > 0 && meeting.expires_at * 1000 < Date.now();
 
-    const onJoin = useCallback(
-        (ev: React.MouseEvent) => {
-            ev.preventDefault();
-            if (meeting) openMeeting(meeting.join_url);
-        },
-        [meeting],
-    );
+    const onJoin = useCallback(() => {
+        if (meeting) openMeeting(meeting.join_url);
+    }, [meeting]);
 
     if (!meeting) {
         return (
@@ -53,16 +49,8 @@ export default function RingRxMeetBody({ mxEvent, ref }: IBodyProps): JSX.Elemen
                 </span>
             )}
             {!ended && (
-                <Button
-                    as="a"
-                    href={meeting.join_url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    kind="primary"
-                    size="sm"
-                    Icon={VideoCallIcon}
-                    onClick={onJoin}
-                >
+                // A button, not a link: the timeline's link styles override Compound's.
+                <Button kind="primary" size="sm" Icon={VideoCallIcon} onClick={onJoin}>
                     Join
                 </Button>
             )}
