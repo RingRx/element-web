@@ -5,6 +5,9 @@
     "disable_login_language_selector": false,
     "force_verification": true,
     "brand": "RingRx Chat",
+    "ringrx": {
+        "escrow": true
+    },
     "branding": {
         "logo_link_url": "https://ringrx.com",
         "auth_header_logo_url": "themes/ringrx/img/logos/ringrx-logo.png",

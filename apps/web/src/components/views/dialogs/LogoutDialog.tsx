@@ -33,6 +33,7 @@ import { ChangeRecoveryKeyBody } from "../settings/encryption/ChangeRecoveryKeyB
 import { CheckRecoveryKey } from "../settings/encryption/CheckRecoveryKey";
 import MatrixClientContext from "../../../contexts/MatrixClientContext";
 import { encryptionHelpUrl } from "../../../ringrx/links";
+import { escrowHoldsKey } from "../../../ringrx/escrow";
 
 interface IProps {
     onFinished: (success: boolean) => void;
@@ -131,6 +132,9 @@ export default function LogoutDialog(props: IProps): JSX.Element {
     } else if (backupStatus === BackupStatus.LOADING) {
         return <Loading onFinished={onFinished} />;
     } else if (backupStatus === BackupStatus.NO_CRYPTO) {
+        return <ConfirmLogout onFinished={onFinished} />;
+    } else if (backupStatus === BackupStatus.BACKUP_ACTIVE && escrowHoldsKey(client)) {
+        // [ringrx] the Engine holds the recovery key (C54): the next login restores everything
         return <ConfirmLogout onFinished={onFinished} />;
     } else if (backupStatus === BackupStatus.BACKUP_ACTIVE) {
         // Only device, but recovery is set up: make sure the user still has their recovery key

@@ -137,6 +137,7 @@ import { LoginSplashView } from "./auth/LoginSplashView";
 import { LegacyCryptoStoreError } from "../../utils/LegacyCryptoStoreError.ts";
 import { cleanUpDraftsIfRequired } from "../../DraftCleaner";
 import { InitialCryptoSetupStore } from "../../stores/InitialCryptoSetupStore";
+import { unlockWithEscrow } from "../../ringrx/escrow";
 import { setTheme } from "../../theme";
 import { type OpenForwardDialogPayload } from "../../dispatcher/payloads/OpenForwardDialogPayload";
 import { ShareFormat, type SharePayload } from "../../dispatcher/payloads/SharePayload";
@@ -441,7 +442,10 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
             return;
         }
 
-        if (crossSigningIsSetUp) {
+        if (crossSigningIsSetUp && (await unlockWithEscrow(cli))) {
+            // [ringrx] verified with the recovery key held by the Engine (C54): nothing to ask the user
+            this.onShowPostLoginScreen();
+        } else if (crossSigningIsSetUp) {
             // if the user has previously set up cross-signing, verify this device so we can fetch the
             // private keys.
 

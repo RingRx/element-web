@@ -18,6 +18,7 @@ import AccessSecretStorageDialog, {
     type KeyParams,
 } from "./components/views/dialogs/security/AccessSecretStorageDialog";
 import InteractiveAuthDialog from "./components/views/dialogs/InteractiveAuthDialog";
+import { escrowedSecretStorageKey, storeTypedKey } from "./ringrx/escrow";
 
 // This stores the secret storage private keys in memory for the JS SDK. This is
 // only meant to act as a cache to avoid prompting the user multiple times
@@ -99,6 +100,13 @@ async function getSecretStorageKey(
         return [keyId, secretStorageKeys[keyId]];
     }
 
+    // [ringrx] the key held by the Engine (C54), so that no prompt is shown
+    const escrowedKey = escrowedSecretStorageKey(cli, keyId);
+    if (escrowedKey) {
+        cacheSecretStorageKey(keyId, keyInfo, escrowedKey);
+        return [keyId, escrowedKey];
+    }
+
     // We only prompt the user for the default key
     if (keyId !== defaultKeyId) {
         logger.debug(`getSecretStorageKey: request for non-default key ${keyId}: not prompting user`);
@@ -124,6 +132,7 @@ async function getSecretStorageKey(
     }
     logger.debug(`getSecretStorageKey: got key ${keyId} from user`);
     const key = await inputToKey(keyParams);
+    storeTypedKey(cli, keyId, key); // [ringrx] the Engine keeps it for the next login (C54)
 
     // Save to cache to avoid future prompts in the current session
     cacheSecretStorageKey(keyId, keyInfo, key);

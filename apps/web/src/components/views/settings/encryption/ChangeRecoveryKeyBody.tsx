@@ -24,6 +24,7 @@ import { EncryptionCardButtons } from "./EncryptionCardButtons";
 import { logErrorAndShowErrorDialog } from "../../../../utils/ErrorUtils.tsx";
 import { DeviceListener, RECOVERY_ACCOUNT_DATA_KEY } from "../../../../device-listener";
 import { resetKeyBackupAndWait } from "../../../../utils/crypto/resetKeyBackup";
+import { storeDefaultKey } from "../../../../ringrx/escrow";
 
 /**
  * The possible states of the component.
@@ -129,6 +130,7 @@ export function ChangeRecoveryKeyBody({
 
                             // Record the fact that the user explicitly enabled recovery.
                             await matrixClient.setAccountData(RECOVERY_ACCOUNT_DATA_KEY, { enabled: true });
+                            await storeDefaultKey(matrixClient, recoveryKey); // [ringrx] C54
 
                             onFinish();
                         } catch (e) {

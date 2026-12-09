@@ -20,6 +20,7 @@ import {
 import { secureRandomString } from "matrix-js-sdk/src/randomstring";
 
 import { type DeviceListener, type DeviceState } from ".";
+import { handleDeviceState } from "../ringrx/escrow";
 import {
     hideToast as hideSetupEncryptionToast,
     showToast as showSetupEncryptionToast,
@@ -385,6 +386,9 @@ export class DeviceListenerCurrentDevice {
         this.deviceListener.currentDeviceChangedEmitter.onStateChanged(newState);
 
         if (newState === "ok" || this.dismissedThisDeviceToast) {
+            hideSetupEncryptionToast();
+        } else if (handleDeviceState(this.client, newState, () => showSetupEncryptionToast(newState))) {
+            // [ringrx] recovery is set up with a key the Engine keeps (C54): no prompt
             hideSetupEncryptionToast();
         } else if (!isSecretStorageBeingAccessed()) {
             showSetupEncryptionToast(newState);

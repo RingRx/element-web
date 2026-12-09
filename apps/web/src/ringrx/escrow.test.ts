@@ -1,0 +1,163 @@
+/*
+Copyright 2026 RingRx
+
+SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+Please see LICENSE files in the repository root for full details.
+*/
+
+// @vitest-environment happy-dom
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MatrixError, Method, type MatrixClient } from "matrix-js-sdk/src/matrix";
+import { encodeRecoveryKey } from "matrix-js-sdk/src/crypto-api";
+
+import SdkConfig from "../SdkConfig";
+import {
+    escrowEnabled,
+    escrowedSecretStorageKey,
+    escrowHoldsKey,
+    handleDeviceState,
+    resetEscrowState,
+    storeTypedKey,
+    unlockWithEscrow,
+} from "./escrow";
+
+const accessSecretStorage = vi.fn(async (func: () => Promise<void>) => func());
+vi.mock("../SecurityManager", () => ({
+    accessSecretStorage: (func: () => Promise<void>) => accessSecretStorage(func),
+    withSecretStorageKeyCache: async (func: () => Promise<void>) => func(),
+}));
+vi.mock("../utils/device/dehydration", () => ({ initialiseDehydrationIfEnabled: vi.fn() }));
+
+const KEY = new Uint8Array(32).fill(7);
+const RECOVERY_KEY = encodeRecoveryKey(KEY)!;
+
+function makeClient(overrides: { defaultKeyId?: string | null; keyMatches?: boolean } = {}): MatrixClient {
+    const crypto = {
+        getKeyBackupInfo: vi.fn().mockResolvedValue({ version: "1" }),
+        loadSessionBackupPrivateKeyFromSecretStorage: vi.fn().mockResolvedValue(undefined),
+        restoreKeyBackup: vi.fn().mockResolvedValue(undefined),
+        getCrossSigningKeyId: vi.fn().mockResolvedValue("master-key"),
+    };
+    return {
+        getSafeUserId: () => "@alice:dev.example.com",
+        getDomain: () => "dev.example.com",
+        isGuest: () => false,
+        getCrypto: () => crypto,
+        http: { authedRequest: vi.fn() },
+        secretStorage: {
+            getDefaultKeyId: vi.fn().mockResolvedValue(overrides.defaultKeyId === undefined ? "KEYID" : overrides.defaultKeyId),
+            getKey: vi.fn().mockResolvedValue(["KEYID", { algorithm: "m.secret_storage.v1.aes-hmac-sha2" }]),
+            checkKey: vi.fn().mockResolvedValue(overrides.keyMatches ?? true),
+        },
+    } as unknown as MatrixClient;
+}
+
+describe("ringrx escrow", () => {
+    beforeEach(() => {
+        resetEscrowState();
+        localStorage.clear();
+        accessSecretStorage.mockClear();
+    });
+
+    afterEach(() => {
+        SdkConfig.reset();
+    });
+
+    describe("when not enabled in config.json", () => {
+        it("does nothing", async () => {
+            const client = makeClient();
+            expect(escrowEnabled()).toBe(false);
+            expect(await unlockWithEscrow(client)).toBe(false);
+            expect(handleDeviceState(client, "set_up_recovery", vi.fn())).toBe(false);
+            storeTypedKey(client, "KEYID", KEY);
+            expect(client.http.authedRequest).not.toHaveBeenCalled();
+            expect(escrowHoldsKey(client)).toBe(false);
+        });
+    });
+
+    describe("when enabled", () => {
+        beforeEach(() => {
+            SdkConfig.put({ ringrx: { escrow: true } } as any);
+        });
+
+        it("fetches the key from the Engine on the server name, verifies the device and restores the backup", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockResolvedValue({ key_id: "KEYID", recovery_key: RECOVERY_KEY });
+
+            expect(await unlockWithEscrow(client)).toBe(true);
+
+            expect(client.http.authedRequest).toHaveBeenCalledWith(Method.Get, "/recovery_key", undefined, undefined, {
+                baseUrl: "https://dev.example.com",
+                prefix: "/synapse",
+                inhibitLogoutEmit: true,
+            });
+            expect(accessSecretStorage).toHaveBeenCalledTimes(1);
+            expect(client.getCrypto()!.loadSessionBackupPrivateKeyFromSecretStorage).toHaveBeenCalled();
+            expect(client.getCrypto()!.restoreKeyBackup).toHaveBeenCalled();
+            expect(escrowedSecretStorageKey(client, "KEYID")).toEqual(KEY);
+            expect(escrowHoldsKey(client)).toBe(true);
+        });
+
+        it("asks the Engine only once per page session", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockRejectedValue(
+                new MatrixError({ errcode: "M_FORBIDDEN" }, 403),
+            );
+            expect(await unlockWithEscrow(client)).toBe(false);
+            expect(await unlockWithEscrow(client)).toBe(false);
+            expect(client.http.authedRequest).toHaveBeenCalledTimes(1);
+        });
+
+        it("falls back when nothing is stored", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_NOT_FOUND" }, 404));
+            expect(await unlockWithEscrow(client)).toBe(false);
+            expect(accessSecretStorage).not.toHaveBeenCalled();
+            expect(escrowHoldsKey(client)).toBe(false);
+        });
+
+        it("ignores a key that is not the account's default secret storage key", async () => {
+            const client = makeClient({ defaultKeyId: "OTHER" });
+            vi.mocked(client.http.authedRequest).mockResolvedValue({ key_id: "KEYID", recovery_key: RECOVERY_KEY });
+            expect(await unlockWithEscrow(client)).toBe(false);
+            expect(escrowedSecretStorageKey(client, "KEYID")).toBeNull();
+        });
+
+        it("ignores a key that does not open secret storage", async () => {
+            const client = makeClient({ keyMatches: false });
+            vi.mocked(client.http.authedRequest).mockResolvedValue({ key_id: "KEYID", recovery_key: RECOVERY_KEY });
+            expect(await unlockWithEscrow(client)).toBe(false);
+            expect(escrowedSecretStorageKey(client, "KEYID")).toBeNull();
+        });
+
+        it("stores a key the user typed", async () => {
+            const client = makeClient();
+            vi.mocked(client.http.authedRequest).mockResolvedValue(undefined);
+            storeTypedKey(client, "KEYID", KEY);
+            await vi.waitFor(() => expect(escrowHoldsKey(client)).toBe(true));
+            expect(client.http.authedRequest).toHaveBeenCalledWith(
+                Method.Put,
+                "/recovery_key",
+                undefined,
+                { key_id: "KEYID", recovery_key: RECOVERY_KEY },
+                expect.objectContaining({ baseUrl: "https://dev.example.com", prefix: "/synapse" }),
+            );
+            expect(escrowedSecretStorageKey(client, "KEYID")).toEqual(KEY);
+        });
+
+        it("handles only the set-up-recovery state", () => {
+            vi.useFakeTimers();
+            try {
+                const client = makeClient();
+                expect(handleDeviceState(client, "verify_this_session", vi.fn())).toBe(false);
+                expect(handleDeviceState(client, "key_storage_out_of_sync", vi.fn())).toBe(false);
+                expect(handleDeviceState(client, "set_up_recovery", vi.fn())).toBe(true);
+                // A second recheck while the first setup runs does not start another.
+                expect(handleDeviceState(client, "set_up_recovery", vi.fn())).toBe(true);
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+    });
+});
