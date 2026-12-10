@@ -81,6 +81,7 @@ ships it as `config.ringrx.json` and Chef merges in the server keys.
 | `apps/web/res/themes/ringrx/` (new) | `img/logos/ringrx-logo.{png,svg}`, `img/backgrounds/portal-bg.jpg`, `fonts/rubik-latin-{300,400,500}.woff2` |
 | `apps/web/res/vector-icons/*.png` (24 … 1024) | RingRx mark (also the logo MAS shows) |
 | `apps/web/res/themes/element/img/logos/element-logo.svg`, `element-app-logo.png`, `opengraph.png`; `res/img/element-desktop-logo.svg`, `element-shiny.svg` | Replaced with RingRx artwork (same paths, so upstream references keep working) |
+| `apps/web/src/vector/index.html` | `<title>`, `application-name`, `apple-mobile-web-app-title` "RingRx Chat"; `og:title`, `og:site_name`, `og:description`, `og:type` and `description` added, so link previews name RingRx Chat |
 | `apps/web/res/manifest.json` | Name "RingRx Chat" / "RingRx", theme colour `#0364ff`, Element's app-store links removed |
 | `apps/web/src/components/views/auth/AuthHeaderLogo.tsx` | `alt` from `brand` instead of "Element" |
 | `apps/web/src/async-components/structures/ErrorView.tsx` | Same |
