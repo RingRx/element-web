@@ -1,0 +1,180 @@
+# RingRx Chat — customizations to Element
+
+Everything this fork changes in upstream Element, so none of it is lost at the next upstream
+upgrade. Keep this file current: **every change to an upstream file gets a row here in the
+same commit.**
+
+- **Upstream base:** `element-hq/element-web` **v1.12.36** (web and desktop, one monorepo).
+- **Our branch:** `ringrx/v1.12.36` in `RingRx/element-web`.
+- **Strategy and branding rules:** `ringrx_cookbook_deb/ringrx_matrix/CLIENT_FORK_STRATEGY.md`
+  (C55) and `CLIENT_BRANDING.md`. Server side: `ENGINE_SPEC.md`.
+- **Inventory as of:** 2026-12-10 (commit `6ffcdb3` "changing room naming conventions", plus
+  the to-do work marked *pending commit* below).
+
+## Conventions
+
+1. **Our code lives in our own folders:** `apps/web/src/ringrx/`, `apps/desktop/ringrx/`,
+   `apps/web/res/themes/ringrx/`, `ringrx/`. Upstream files get **hooks only**: an import and
+   one call, prop or JSX line, so a rebase conflict is small and obvious.
+2. **Every hook is marked `[ringrx]`** in a comment on or next to the changed line.
+   `git grep -n "\[ringrx\]"` lists them.
+3. **Features are off unless `config.json` turns them on** (`"ringrx": {…}`). Without the
+   flag, upstream behaviour and upstream's tests are unchanged.
+4. **No host or server names in the repo.** Chef renders them per stack; the repo holds the
+   environment-neutral config only (`apps/desktop/ringrx/release/config.json`).
+5. **English only** for our text, like the rest of RingRx (no new i18n keys).
+6. Upstream files keep their own line endings (several are CRLF in this checkout).
+
+### Re-listing the changes
+
+```
+git fetch https://github.com/element-hq/element-web v1.12.36
+git diff --ignore-cr-at-eol --stat FETCH_HEAD HEAD     # every file we changed or added
+git grep -n "\[ringrx\]"                               # every hook in an upstream file
+```
+
+## Feature flags (`config.json`)
+
+The environment-neutral config is `apps/desktop/ringrx/release/config.json`; the web build
+ships it as `config.ringrx.json` and Chef merges in the server keys.
+
+| Key | Effect |
+|---|---|
+| `"ringrx": {"escrow": true}` | Recovery key escrow (C54): no recovery-key prompts |
+| `"ringrx": {"meet": true}` | Call buttons start RingRx Meet meetings |
+| `"ringrx": {"todos": true}` | My to-dos (*pending commit*) |
+| `brand` | "RingRx Chat" |
+| `help_url`, `help_encryption_url` | Help links (see Help links) |
+| `element_call.brand` | "RingRx Call" (label and widget name if Element Call is ever used) |
+| `show_labs_settings: false`, `disable_guests: true` | Upstream keys, set for us |
+| `oidc_metadata` | Desktop: `client_uri` `https://ringrx.com` with RingRx terms and privacy (see §2). The web client's is overridden per stack by the cookbook (`client_uri` = the chat host) |
+
+---
+
+## 1. Build and packaging
+
+| File | Change |
+|---|---|
+| `ringrx/build-web.sh` (new) | `install`, `test-unit`, `test-types`, `package <version> <out>`: the web tarball in upstream's layout plus `config.ringrx.json`; writes `version`. Used by the cookbook's `matrix-package-to-s3.sh` |
+| `apps/web/webpack.config.ts` | Mobile guide entry, page and assets removed; the static error pages come from `src/ringrx/static/` |
+| `apps/web/src/ringrx/static/unable-to-load.html`, `incompatible-browser.html` (new) | Branded copies of upstream's static error pages |
+
+## 2. Desktop identity
+
+| File | Change |
+|---|---|
+| `apps/desktop/ringrx/release/build.json` (new) | `appId` / scheme `com.ringrx.chat`, `productName` "RingRx Chat". Build with `VARIANT_PATH=ringrx/release/build.json`; never with `element.io/release` (its updater would replace us with Element) |
+| `apps/desktop/ringrx/release/config.json` (new) | The environment-neutral app config (brand, theme, logos, links, OAuth metadata, calls, feature flags) |
+| `apps/desktop/ringrx/apply-env.mjs` (new) | Copies the per-stack keys (`default_server_config`, `web_base_url`, …) from a Chef-rendered `config.json` onto the release config |
+| `apps/desktop/ringrx/README.md` (new) | Desktop build steps; why the scheme and `client_uri` change together |
+| `apps/desktop/src/config.ts` | Defaults when config is missing: brand "RingRx Chat", help URL `support.ringrx.com` |
+| `apps/desktop/src/protocol.ts` | Legacy protocol `element` → `com.ringrx.chat`, so we never claim `element://` links |
+| `apps/web/src/vector/platform/ElectronPlatform.tsx` | `defaultOAuthClientUri` `https://element.io` → `https://ringrx.com` (MAS requires the scheme to be the reverse DNS of `client_uri`) |
+| `apps/desktop/build/icon.ico`, `icon.png`, `icon.icon/Assets/element.png`, `install-spinner.gif` | RingRx icons |
+
+## 3. Branding and assets
+
+| File | Change |
+|---|---|
+| `apps/web/res/themes/ringrx/` (new) | `img/logos/ringrx-logo.{png,svg}`, `img/backgrounds/portal-bg.jpg`, `fonts/rubik-latin-{300,400,500}.woff2` |
+| `apps/web/res/vector-icons/*.png` (24 … 1024) | RingRx mark (also the logo MAS shows) |
+| `apps/web/res/themes/element/img/logos/element-logo.svg`, `element-app-logo.png`, `opengraph.png`; `res/img/element-desktop-logo.svg`, `element-shiny.svg` | Replaced with RingRx artwork (same paths, so upstream references keep working) |
+| `apps/web/res/manifest.json` | Name "RingRx Chat" / "RingRx", theme colour `#0364ff`, Element's app-store links removed |
+| `apps/web/src/components/views/auth/AuthHeaderLogo.tsx` | `alt` from `brand` instead of "Element" |
+| `apps/web/src/async-components/structures/ErrorView.tsx` | Same |
+| `apps/web/src/ringrx/RingRxAbout.tsx` (+ test) (new) ← `HelpUserSettingsTab.tsx` | Settings → Help & About: attribution, copyright, licence and a link to the exact source commit. The only place the product names Element |
+
+## 4. Text (`apps/web/src/i18n/strings/en_EN.json`)
+
+| Key | Now |
+|---|---|
+| `action.sign_out`, `auth.logout_dialog.continue` / `description` / `skip_key_backup` | "Sign out" wording instead of "Remove this device" |
+| `error.storage_evicted_description_1` | "Sign out and sign in again" |
+| `console_dev_note` | Points to Settings → Help & About for the source |
+| `error.invalid_json`, `error.misconfigured` | "RingRx Chat" |
+| `settings.voip.echo_cancellation_description`, `noise_suppression_description` | "group calls" instead of "Element Call" |
+
+Tests and snapshots updated for this wording: `LogoutDialog.test.tsx` (+ snapshot),
+`UserProfileSettings.test.tsx`, `SessionManagerTab.test.tsx`, `MatrixChat.test.tsx.snap`
+(logo `alt`).
+
+## 5. Help links
+
+`apps/web/src/ringrx/links.ts` (new): `helpUrl()` (`help_url`) and `encryptionHelpUrl()`
+(`help_encryption_url`). Upstream hard-codes element.io anchors that config cannot reach;
+these call sites use the functions instead:
+
+`SetupEncryptionBody.tsx`, `LogoutDialog.tsx`, `UserIdentityWarning.tsx`,
+`SetupEncryptionToast.tsx`, `NotificationSettings2.tsx`; and `SecurityRoomSettingsTab.tsx`
+reads `help_encryption_url` directly (snapshot updated).
+
+## 6. No mobile guide
+
+`apps/web/src/ringrx/mobile.ts` (new): `MOBILE_GUIDE_ENABLED = false`, checked in
+`apps/web/src/vector/index.ts`, so phones stay on the web client instead of being sent to
+Element's app stores. The guide is not built (`webpack.config.ts`).
+
+## 7. Recovery key escrow (C54) — `"ringrx": {"escrow": true}`
+
+Every login is a new E2EE device and users do not keep recovery keys, so the client gives the
+recovery key to the Engine and gets it back after each login: no prompts. Code:
+`apps/web/src/ringrx/escrow.ts` (+ `escrow.test.ts`), `RingRxRecoveryPanel.tsx`.
+
+| Upstream file | Hook |
+|---|---|
+| `components/structures/MatrixChat.tsx` | `unlockWithEscrow` after login: verify the device with the escrowed key |
+| `device-listener/DeviceListenerCurrentDevice.ts` | `handleDeviceState`: set up recovery instead of the toast |
+| `SecurityManager.ts` | `escrowedSecretStorageKey` (no prompt), `storeTypedKey` |
+| `components/views/settings/encryption/ChangeRecoveryKeyBody.tsx` | `storeDefaultKey` after a key change |
+| `components/views/dialogs/LogoutDialog.tsx` | `escrowHoldsKey`: a plain sign-out confirmation |
+| `Lifecycle.ts` | `endSignInSession` before the Matrix logout: ends MAS browser sessions and expires the MAS cookie |
+| `components/views/settings/tabs/user/EncryptionUserSettingsTab.tsx` | `RingRxRecoveryPanel` instead of the stock recovery panel |
+
+Server side: Engine `PUT/GET /synapse/recovery_key`, `POST /synapse/logout`; HAProxy
+`POST /ringrx/forget-session` on the MAS host (MAS #6053, "Session terminated").
+
+## 8. Calls are RingRx Meet meetings — `"ringrx": {"meet": true}`
+
+The call button starts a new one-time RingRx Meet meeting, opens it signed in, and posts a
+card; Element Call, Jitsi and legacy calls never start. Code: `apps/web/src/ringrx/meet.ts`
+(+ `meet.test.ts`), `RingRxMeetBody.tsx`. Design: `matrix-rtc-calls.md`.
+
+| Upstream file | Hook |
+|---|---|
+| `hooks/room/useRoomCall.ts` | With `meetEnabled()`, one button that calls `startMeeting(room, spaceStore)`; also the Element Call label from `element_call.brand` |
+| `components/views/messages/MessageEvent.tsx` | `com.ringrx.meet` → `RingRxMeetBody` (the card: name, dial-in, Join) |
+| `models/Call.ts` | Element Call widget name from `element_call.brand` |
+
+Meeting title: DM "`<caller> & <other>`", room "`<space> - <room>`"; the Engine adds
+" huddle". Server side: Engine `POST /synapse/meet/start`, `POST /synapse/portal_handoff`,
+`/auth/token` hand-off grant; portal `v2` `/joinme` signs in from `#handoff=`.
+
+## 9. My to-dos — `"ringrx": {"todos": true}` (*pending commit*, 2026-12-10)
+
+A private list of messages per user (room account data `com.ringrx.todo`, event IDs only);
+checking one off removes it. Code: `apps/web/src/ringrx/todos.ts` (+ `todos.test.ts`),
+`RingRxTodos.tsx`. Design: `private-todos.md`.
+
+| Upstream file | Hook |
+|---|---|
+| `components/views/context_menus/MessageContextMenu.tsx` | `<RingRxTodoMenuOption>`: "Add to / Remove from my to-dos" |
+| `stores/right-panel/RightPanelStorePhases.ts` | `RingRxTodos` phase |
+| `stores/right-panel/RightPanelStore.ts` | `RingRxTodos` → back to room info |
+| `components/structures/RightPanel.tsx` | Renders `RingRxTodosCard` |
+| `components/views/right_panel/RoomSummaryCardView.tsx` | `<RingRxTodosMenuItem>`: "My to-dos (n)" |
+| `components/views/spaces/SpacePanel.tsx` | `<RingRxTodosButton>`: the list across rooms |
+
+---
+
+## Upgrading to a new upstream version
+
+1. Branch `ringrx/<new version>` from upstream's tag.
+2. Copy our folders unchanged: `ringrx/`, `apps/web/src/ringrx/`, `apps/desktop/ringrx/`,
+   `apps/web/res/themes/ringrx/`, and the replaced assets (§2, §3).
+3. Re-apply each upstream hook from the tables above (or cherry-pick and resolve). Where
+   upstream moved code, put the hook at the equivalent place and update the row.
+4. Re-apply §4 text, §5 links, §6 webpack and the snapshot/test updates.
+5. Check: `git grep -n "\[ringrx\]"` matches the tables; `ringrx/build-web.sh test-types`;
+   the RingRx tests (`escrow`, `meet`, `todos`, `RingRxAbout`) and the upstream tests listed
+   in §4 — targeted runs, not the whole suite.
+6. Update the base version and inventory date at the top of this file.

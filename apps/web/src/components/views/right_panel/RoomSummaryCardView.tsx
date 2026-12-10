@@ -50,6 +50,7 @@ import { topicToHtml } from "../../../HtmlUtils.tsx";
 import { useRoomSummaryCardViewModel } from "../../viewmodels/right_panel/RoomSummaryCardViewModel";
 import { useRoomTopicViewModel } from "../../viewmodels/right_panel/RoomSummaryCardTopicViewModel";
 import { useRoomName } from "../../../hooks/useRoomName.ts";
+import { RingRxTodosMenuItem } from "../../../ringrx/RingRxTodos"; // [ringrx]
 
 interface IProps {
     room: Room;
@@ -265,6 +266,8 @@ const RoomSummaryCardView: React.FC<IProps> = ({
                                 {vm.pinCount}
                             </Text>
                         </MenuItem>
+                        {/* [ringrx] My to-dos (ringrx/todos.ts) */}
+                        <RingRxTodosMenuItem room={room} />
                         <MenuItem
                             Icon={FilesIcon}
                             label={_t("right_panel|files_button")}

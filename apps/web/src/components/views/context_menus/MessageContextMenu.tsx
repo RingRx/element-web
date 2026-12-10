@@ -75,6 +75,7 @@ import { getShareableLocationEvent } from "../../../events/location/getShareable
 import { type ShowThreadPayload } from "../../../dispatcher/payloads/ShowThreadPayload";
 import { CardContext } from "../right_panel/context";
 import PinningUtils from "../../../utils/PinningUtils";
+import { RingRxTodoMenuOption } from "../../../ringrx/RingRxTodos"; // [ringrx]
 import PosthogTrackers from "../../../PosthogTrackers.ts";
 
 interface IReplyInThreadButton {
@@ -723,6 +724,8 @@ export default class MessageContextMenu extends React.Component<IProps, IState> 
 
         const commonItemsList = (
             <IconizedContextMenuOptionList>
+                {/* [ringrx] My to-dos (ringrx/todos.ts) */}
+                <RingRxTodoMenuOption mxEvent={mxEvent} closeMenu={this.closeMenu} />
                 {viewInRoomButton}
                 {openInMapSiteButton}
                 {endPollButton}

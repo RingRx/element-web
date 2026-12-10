@@ -7,7 +7,8 @@
     "brand": "RingRx Chat",
     "ringrx": {
         "escrow": true,
-        "meet": true
+        "meet": true,
+        "todos": true
     },
     "branding": {
         "logo_link_url": "https://ringrx.com",
