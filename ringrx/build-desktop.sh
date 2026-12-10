@@ -65,8 +65,8 @@ package)
     pnpm exec nx run element-desktop:build:res
 
     export VARIANT_PATH=ringrx/release/build.json
-    pnpm exec electron-builder --linux deb --x64 -c.npmRebuild=false
-    pnpm exec electron-builder --win nsis --x64 -c.npmRebuild=false
+    pnpm exec electron-builder --linux deb --x64 -c.npmRebuild=false --publish never
+    pnpm exec electron-builder --win nsis --x64 -c.npmRebuild=false --publish never
 
     STAGE="$(mktemp -d)"
     trap 'rm -rf "$STAGE"' EXIT
