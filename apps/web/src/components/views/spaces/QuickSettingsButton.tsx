@@ -14,6 +14,7 @@ import { IconButton, Text, Tooltip } from "@vector-im/compound-web";
 import { _t } from "../../../languageHandler";
 import ContextMenu, { alwaysAboveRightOf, ChevronFace, useContextMenu } from "../../structures/ContextMenu";
 import AccessibleButton from "../elements/AccessibleButton";
+import { RingRxDesktopDownload } from "../../../ringrx/RingRxDesktopDownload"; // [ringrx]
 import { useSettingValue } from "../../../hooks/useSettings";
 import defaultDispatcher from "../../../dispatcher/dispatcher";
 import { Action } from "../../../dispatcher/actions";
@@ -56,6 +57,9 @@ const QuickSettingsButton: React.FC<{
                 >
                     {_t("quick_settings|all_settings")}
                 </AccessibleButton>
+
+                {/* [ringrx] Get the desktop app (ringrx/desktop.ts) */}
+                <RingRxDesktopDownload variant="menu" onClick={closeMenu} />
 
                 {currentRoomId && developerModeEnabled && (
                     <AccessibleButton

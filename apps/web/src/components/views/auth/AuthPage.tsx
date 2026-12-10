@@ -12,6 +12,7 @@ import classNames from "classnames";
 
 import SdkConfig from "../../../SdkConfig";
 import AuthFooter from "./AuthFooter";
+import { RingRxDesktopDownload } from "../../../ringrx/RingRxDesktopDownload"; // [ringrx]
 
 interface IProps {
     /**
@@ -94,6 +95,8 @@ export default class AuthPage extends React.PureComponent<React.PropsWithChildre
                         {this.props.children}
                     </main>
                 </div>
+                {/* [ringrx] Get the desktop app (ringrx/desktop.ts) */}
+                <RingRxDesktopDownload variant="auth" />
                 <AuthFooter />
             </div>
         );

@@ -18,6 +18,7 @@ import React, { type JSX } from "react";
 
 import { SettingsSubsection, SettingsSubsectionText } from "../components/views/settings/shared/SettingsSubsection";
 import ExternalLink from "../components/views/elements/ExternalLink";
+import { RingRxDesktopDownload } from "./RingRxDesktopDownload";
 
 /** Our public fork. The source offer must point at the exact commit that was shipped. */
 export const SOURCE_REPO_URL = "https://github.com/RingRx/element-web";
@@ -58,6 +59,7 @@ export function RingRxAbout({ appVersion }: { appVersion: string | null }): JSX.
     const ref = sourceRef(appVersion) ?? "HEAD";
     return (
         <SettingsSubsection heading="About RingRx Chat" data-testid="ringrx-about">
+            <RingRxDesktopDownload variant="about" />
             <SettingsSubsectionText>
                 RingRx Chat is based on Element, open-source software by New Vector Ltd. RingRx Chat is
                 made by RingRx and is not affiliated with or endorsed by Element.

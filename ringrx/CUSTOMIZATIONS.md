@@ -43,6 +43,7 @@ ships it as `config.ringrx.json` and Chef merges in the server keys.
 | `"ringrx": {"escrow": true}` | Recovery key escrow (C54): no recovery-key prompts |
 | `"ringrx": {"meet": true}` | Call buttons start RingRx Meet meetings |
 | `"ringrx": {"todos": true}` | My to-dos (*pending commit*) |
+| `desktop_builds` | "Get the desktop app" (§10). The release config ships `available: false`; the cookbook turns it on for every stack |
 | `brand` | "RingRx Chat" |
 | `help_url`, `help_encryption_url` | Help links (see Help links) |
 | `element_call.brand` | "RingRx Call" (label and widget name if Element Call is ever used) |
@@ -56,6 +57,7 @@ ships it as `config.ringrx.json` and Chef merges in the server keys.
 | File | Change |
 |---|---|
 | `ringrx/build-web.sh` (new) | `install`, `test-unit`, `test-types`, `package <version> <out>`: the web tarball in upstream's layout plus `config.ringrx.json`; writes `version`. Used by the cookbook's `matrix-package-to-s3.sh` |
+| `ringrx/build-desktop.sh` (new) | `install`, `package <version> <out> <env config> [<name>]`: the desktop installers for one environment (Windows x64 NSIS `.exe` via Wine, Linux `.deb`), fixed names, in `<name>-<version>.tar.gz` (the cookbook names it `ringrx-chat-desktop-<server_name>`). Native modules not rebuilt (no Seshat search index); unsigned; no macOS. Used by `matrix-package-to-s3.sh` |
 | `apps/web/webpack.config.ts` | Mobile guide entry, page and assets removed; the static error pages come from `src/ringrx/static/` |
 | `apps/web/src/ringrx/static/unable-to-load.html`, `incompatible-browser.html` (new) | Branded copies of upstream's static error pages |
 
@@ -178,6 +180,36 @@ checking one off removes it. Code: `apps/web/src/ringrx/todos.ts` (+ `todos.test
 | `components/structures/RightPanel.tsx` | Renders `RingRxTodosCard` |
 | `components/views/right_panel/RoomSummaryCardView.tsx` | `<RingRxTodosMenuItem>`: "My to-dos (n)" |
 | `components/views/spaces/SpacePanel.tsx` | `<RingRxTodosButton>`: the list across rooms |
+
+## 10. Get the desktop app — `desktop_builds`
+
+A conspicuous download button, shown only when the stack's `config.json` offers one
+(`desktop_builds.available` and a `url`), never inside the desktop app or on a phone. It
+offers the installer for the visitor's system (`url_macos`, `url_win64`, `url_win64arm`,
+`url_linux`), with the download page (`url`) as "Other systems". Code:
+`apps/web/src/ringrx/desktop.ts` (+ `desktop.test.ts`), `RingRxDesktopDownload.tsx`.
+
+| File | Hook |
+|---|---|
+| `components/views/auth/AuthPage.tsx` | `<RingRxDesktopDownload variant="auth">` above the footer of every sign-in screen |
+| `components/views/spaces/QuickSettingsButton.tsx` | `<RingRxDesktopDownload variant="menu">` under "All settings" in the gear menu |
+| `apps/web/src/ringrx/RingRxAbout.tsx` (ours) | The button at the top of Settings → Help & About |
+
+Server side, **on by default** (cookbook `ringrx_matrix`):
+- **Build** (development node, `matrix-package-to-s3.sh`): `ringrx/build-desktop.sh` per
+  environment, with that environment's `config.json` (development: the node's own stack;
+  production: `matrix_attributes.element_desktop_config_urls['production']`), into
+  `ringrx-packages/matrix-element-desktop/<environment>/ringrx-chat-desktop-<server_name>-<version>.tar.gz`
+  (named for the stack, from that `config.json`: stacks may share the bucket). `-p` builds production again from
+  the tested commit, never copies. `-b` (fresh checkout at converge) skips it. 5 builds kept.
+- **Install** (every node, `matrix-deploy-component.sh desktop`, run by `element_web`): the
+  newest build named for the node's own `server_name`, into `<element_dir>/desktop/current`, served at `https://<matrix_domain>/download/` (nginx lists
+  the folder, uncached). No build yet is not an error.
+- **Offer** (`element_web` writes `desktop_builds` into `config.json` after the install):
+  on whenever an installer is there, each system's link only when its file is there.
+  Fixed names: `RingRx-Chat-Setup.exe`, `ringrx-chat_amd64.deb` (built), `RingRx-Chat-Setup-arm64.exe`,
+  `RingRx-Chat.dmg` (not built yet). `matrix_attributes.element_desktop_builds` overrides per
+  stack (e.g. `{"available": false}`). Desktop's `apply-env.mjs` does not copy the key.
 
 ---
 
