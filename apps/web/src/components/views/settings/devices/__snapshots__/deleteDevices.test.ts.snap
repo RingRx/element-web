@@ -4,30 +4,30 @@ exports[`deleteDevices() > opens interactive auth dialog when delete fails with 
 {
   "m.login.sso": {
     "1": {
-      "body": "Confirm removing these devices by using Single Sign On to prove your identity.",
+      "body": "Confirm signing out these devices by using Single Sign On to prove your identity.",
       "continueKind": "primary",
       "continueText": "Single Sign On",
       "title": "Use Single Sign On to continue",
     },
     "2": {
-      "body": "Select the button below to confirm removing these devices.",
+      "body": "Select the button below to confirm signing out these devices.",
       "continueKind": "danger",
-      "continueText": "Remove devices",
-      "title": "Confirm removing these devices",
+      "continueText": "Sign out devices",
+      "title": "Confirm signing out these devices",
     },
   },
   "org.matrix.login.sso": {
     "1": {
-      "body": "Confirm removing these devices by using Single Sign On to prove your identity.",
+      "body": "Confirm signing out these devices by using Single Sign On to prove your identity.",
       "continueKind": "primary",
       "continueText": "Single Sign On",
       "title": "Use Single Sign On to continue",
     },
     "2": {
-      "body": "Select the button below to confirm removing these devices.",
+      "body": "Select the button below to confirm signing out these devices.",
       "continueKind": "danger",
-      "continueText": "Remove devices",
-      "title": "Confirm removing these devices",
+      "continueText": "Sign out devices",
+      "title": "Confirm signing out these devices",
     },
   },
 }

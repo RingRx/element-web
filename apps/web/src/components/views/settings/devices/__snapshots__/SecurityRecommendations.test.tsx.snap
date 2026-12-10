@@ -56,7 +56,7 @@ exports[`<SecurityRecommendations /> > renders both cards when user has both unv
           <p
             class="mx_DeviceSecurityCard_description"
           >
-            Verify your devices for enhanced secure messaging, or remove those you don't recognise or no longer use.
+            Verify your devices for enhanced secure messaging, or sign out those you don't recognise or no longer use.
             <button
               class="mx_AccessibleButton mx_LearnMore_button mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link_inline"
               role="button"
@@ -114,7 +114,7 @@ exports[`<SecurityRecommendations /> > renders both cards when user has both unv
           <p
             class="mx_DeviceSecurityCard_description"
           >
-            Remove devices you haven't used in 90 days or more.
+            Sign out devices you haven't used in 90 days or more.
             <button
               class="mx_AccessibleButton mx_LearnMore_button mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link_inline"
               role="button"
@@ -198,7 +198,7 @@ exports[`<SecurityRecommendations /> > renders inactive devices section when use
           <p
             class="mx_DeviceSecurityCard_description"
           >
-            Verify your devices for enhanced secure messaging, or remove those you don't recognise or no longer use.
+            Verify your devices for enhanced secure messaging, or sign out those you don't recognise or no longer use.
             <button
               class="mx_AccessibleButton mx_LearnMore_button mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link_inline"
               role="button"
@@ -256,7 +256,7 @@ exports[`<SecurityRecommendations /> > renders inactive devices section when use
           <p
             class="mx_DeviceSecurityCard_description"
           >
-            Remove devices you haven't used in 90 days or more.
+            Sign out devices you haven't used in 90 days or more.
             <button
               class="mx_AccessibleButton mx_LearnMore_button mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link_inline"
               role="button"
@@ -340,7 +340,7 @@ exports[`<SecurityRecommendations /> > renders unverified devices section when u
           <p
             class="mx_DeviceSecurityCard_description"
           >
-            Verify your devices for enhanced secure messaging, or remove those you don't recognise or no longer use.
+            Verify your devices for enhanced secure messaging, or sign out those you don't recognise or no longer use.
             <button
               class="mx_AccessibleButton mx_LearnMore_button mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link_inline"
               role="button"
@@ -398,7 +398,7 @@ exports[`<SecurityRecommendations /> > renders unverified devices section when u
           <p
             class="mx_DeviceSecurityCard_description"
           >
-            Remove devices you haven't used in 90 days or more.
+            Sign out devices you haven't used in 90 days or more.
             <button
               class="mx_AccessibleButton mx_LearnMore_button mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link_inline"
               role="button"

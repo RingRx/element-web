@@ -110,7 +110,7 @@ exports[`<DeviceDetails /> > renders a verified device 1`] = `
         <span
           class="mx_DeviceDetails_signOutButtonContent"
         >
-          Remove this session
+          Sign out of this device
         </span>
       </div>
     </section>
@@ -174,7 +174,7 @@ exports[`<DeviceDetails /> > renders device with metadata 1`] = `
           <p
             class="mx_DeviceSecurityCard_description"
           >
-            Verify this device, or remove it if you don't recognise it.
+            Verify this device, or sign it out if you don't recognise it.
             <button
               class="mx_AccessibleButton mx_LearnMore_button mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link_inline"
               role="button"
@@ -290,7 +290,7 @@ exports[`<DeviceDetails /> > renders device with metadata 1`] = `
         <span
           class="mx_DeviceDetails_signOutButtonContent"
         >
-          Remove this session
+          Sign out of this device
         </span>
       </div>
     </section>
@@ -354,7 +354,7 @@ exports[`<DeviceDetails /> > renders device without metadata 1`] = `
           <p
             class="mx_DeviceSecurityCard_description"
           >
-            Verify this device, or remove it if you don't recognise it.
+            Verify this device, or sign it out if you don't recognise it.
             <button
               class="mx_AccessibleButton mx_LearnMore_button mx_AccessibleButton_hasKind mx_AccessibleButton_kind_link_inline"
               role="button"
@@ -406,7 +406,7 @@ exports[`<DeviceDetails /> > renders device without metadata 1`] = `
         <span
           class="mx_DeviceDetails_signOutButtonContent"
         >
-          Remove this session
+          Sign out of this device
         </span>
       </div>
     </section>

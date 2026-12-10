@@ -87,7 +87,7 @@ describe("LogoutDialog", () => {
 
         it("reminds the user to check their recovery key", async () => {
             const rendered = renderComponent();
-            await rendered.findByText("Make sure you have access to your recovery key before removing this device");
+            await rendered.findByText("Make sure you have access to your recovery key before signing out");
             expect(rendered.container).toMatchSnapshot();
         });
 
@@ -264,7 +264,7 @@ describe("LogoutDialog", () => {
             await startFromRecoverySetUp();
             fireEvent.click(await screen.findByRole("button", { name: "Stub cancel" }));
             await expect(
-                screen.findByText("Make sure you have access to your recovery key before removing this device"),
+                screen.findByText("Make sure you have access to your recovery key before signing out"),
             ).resolves.toBeVisible();
         });
 
@@ -316,7 +316,7 @@ describe("LogoutDialog", () => {
             await startCheck();
             fireEvent.click(await screen.findByRole("button", { name: "Stub go back" }));
             await expect(
-                screen.findByText("Make sure you have access to your recovery key before removing this device"),
+                screen.findByText("Make sure you have access to your recovery key before signing out"),
             ).resolves.toBeVisible();
         });
 

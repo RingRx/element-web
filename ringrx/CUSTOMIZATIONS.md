@@ -86,17 +86,32 @@ ships it as `config.ringrx.json` and Chef merges in the server keys.
 
 ## 4. Text (`apps/web/src/i18n/strings/en_EN.json`)
 
-| Key | Now |
+**Wording rule: devices are signed in and signed out, never "removed".** Upstream renamed
+signing out to "Remove this device"; we keep "sign out" everywhere a user sees it.
+
+| Keys | Now |
 |---|---|
-| `action.sign_out`, `auth.logout_dialog.continue` / `description` / `skip_key_backup` | "Sign out" wording instead of "Remove this device" |
+| `action.sign_out`; `auth.logout_dialog.continue` / `description` / `skip_key_backup` / `check_recovery_key_title` / `setup_secure_backup_description` | "Sign out", "Continue to sign out", "Sign out anyway", "… before signing out", "If you sign out, …" |
+| `auth.session_logged_out_title` / `_description` (shown when the session ends on the server, e.g. MAS idle timeout) | "Signed out" / "You've been signed out. Sign in again to continue." |
+| `auth.reset_password.sign_out_other_devices` / `devices_logout_success` / `other_devices_logout_warning_1` | "Sign out other devices", "… have been signed out …", "Signing out your devices …" |
+| `error.session_restore.clear_storage_button` / `clear_storage_description` / `description_3` | "Sign out", "Sign out and clear this device's encryption keys?", "… will sign you out …" |
 | `error.storage_evicted_description_1` | "Sign out and sign in again" |
+| `settings.encryption.confirm_key_storage_off_description` | "If you sign out of all your devices …" |
+| `settings.sessions.*`: `sign_out`, `sign_out_all_other_sessions`, `sign_out_n_sessions`, `sign_out_confirm_description`, `confirm_sign_out*`, `best_security_note`, `device_unverified_description`, `inactive_sessions_explainer_2`, `inactive_sessions_list_description`, `verified_sessions_list_description`, `unverified_sessions_list_description` | "Sign out of this device", "Sign out all other devices (n)", "Sign out n devices", "Confirm signing out …", "… sign out any you don't recognise …" |
 | `console_dev_note` | Points to Settings → Help & About for the source |
 | `error.invalid_json`, `error.misconfigured` | "RingRx Chat" |
 | `settings.voip.echo_cancellation_description`, `noise_suppression_description` | "group calls" instead of "Element Call" |
 
-Tests and snapshots updated for this wording: `LogoutDialog.test.tsx` (+ snapshot),
-`UserProfileSettings.test.tsx`, `SessionManagerTab.test.tsx`, `MatrixChat.test.tsx.snap`
-(logo `alt`).
+Left as upstream: `user_info.deactivate_confirm_description` (Synapse admins only; its test
+matches wrapped JSX text).
+
+Unit tests and snapshots updated for this wording: `LogoutDialog.test.tsx` (+ snapshot),
+`UserProfileSettings.test.tsx`, `SessionManagerTab.test.tsx` (+ snapshot),
+`ForgotPassword.test.tsx`, `MatrixChat.test.tsx.snap` (logo `alt`), and the snapshots of
+`SessionRestoreErrorDialog`, `ConfirmKeyStorageOffDialog`, `CurrentDeviceSection`,
+`DeviceDetails`, `DeviceVerificationStatusCard`, `SecurityRecommendations`, `deleteDevices`,
+`FilteredDeviceList`. **Not updated:** upstream's Playwright end-to-end specs (`playwright/`)
+still expect "Remove this device"; we do not run them.
 
 ## 5. Help links
 
@@ -176,5 +191,6 @@ checking one off removes it. Code: `apps/web/src/ringrx/todos.ts` (+ `todos.test
 4. Re-apply §4 text, §5 links, §6 webpack and the snapshot/test updates.
 5. Check: `git grep -n "\[ringrx\]"` matches the tables; `ringrx/build-web.sh test-types`;
    the RingRx tests (`escrow`, `meet`, `todos`, `RingRxAbout`) and the upstream tests listed
-   in §4 — targeted runs, not the whole suite.
+   in §4 — targeted runs, not the whole suite. Re-check §4's wording rule against upstream's
+   new strings (`grep -i "remov" src/i18n/strings/en_EN.json`).
 6. Update the base version and inventory date at the top of this file.

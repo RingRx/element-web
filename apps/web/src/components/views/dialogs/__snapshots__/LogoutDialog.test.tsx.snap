@@ -54,7 +54,7 @@ exports[`LogoutDialog > Prompts user to set up recovery if there is a backup on 
         <p
           class="_typography _font-body-md-regular"
         >
-          This is your only device. If you remove it you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
+          This is your only device. If you sign out, you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
         </p>
         <a
           class="_typography _font-body-md-regular"
@@ -207,7 +207,7 @@ exports[`LogoutDialog > Prompts user to set up recovery if there is no backup on
         <p
           class="_typography _font-body-md-regular"
         >
-          This is your only device. If you remove it you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
+          This is your only device. If you sign out, you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
         </p>
         <a
           class="_typography _font-body-md-regular"
@@ -360,7 +360,7 @@ exports[`LogoutDialog > Prompts user to set up recovery if there is no backup on
         <p
           class="_typography _font-body-md-regular"
         >
-          This is your only device. If you remove it you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
+          This is your only device. If you sign out, you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
         </p>
         <a
           class="_typography _font-body-md-regular"
@@ -685,7 +685,7 @@ exports[`LogoutDialog > when this is the only device and backups and recovery ar
         <h2
           class="_typography _font-heading-sm-semibold"
         >
-          Make sure you have access to your recovery key before removing this device
+          Make sure you have access to your recovery key before signing out
         </h2>
       </div>
       <div
@@ -695,7 +695,7 @@ exports[`LogoutDialog > when this is the only device and backups and recovery ar
         <p
           class="_typography _font-body-md-regular"
         >
-          This is your only device. If you remove it you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
+          This is your only device. If you sign out, you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.
         </p>
       </div>
       <div

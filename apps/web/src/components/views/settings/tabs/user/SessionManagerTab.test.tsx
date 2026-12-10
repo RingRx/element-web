@@ -839,7 +839,7 @@ describe("<SessionManagerTab />", () => {
             });
 
             fireEvent.click(getByTestId("current-session-menu"));
-            fireEvent.click(getByLabelText("Remove all other devices (2)"));
+            fireEvent.click(getByLabelText("Sign out all other devices (2)"));
             await confirmSignout(getByTestId);
 
             // other devices deleted, excluding current device
@@ -880,7 +880,7 @@ describe("<SessionManagerTab />", () => {
             expect(mockClient.deleteAccountData).not.toHaveBeenCalled();
 
             fireEvent.click(getByTestId("current-session-menu"));
-            fireEvent.click(getByLabelText("Remove all other devices (2)"));
+            fireEvent.click(getByLabelText("Sign out all other devices (2)"));
             await confirmSignout(getByTestId);
 
             // only called once for signed out device with account data event
@@ -1161,7 +1161,7 @@ describe("<SessionManagerTab />", () => {
                 });
 
                 fireEvent.click(getByTestId("other-sessions-menu"));
-                fireEvent.click(getByLabelText("Remove 2 devices"));
+                fireEvent.click(getByLabelText("Sign out 2 devices"));
                 await confirmSignout(getByTestId);
 
                 // other devices deleted, excluding current device

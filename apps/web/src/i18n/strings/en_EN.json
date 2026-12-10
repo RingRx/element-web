@@ -212,14 +212,14 @@
         "logout_dialog": {
             "back_to_app": "Take me back to the app",
             "check_recovery_key": "Check your recovery key",
-            "check_recovery_key_title": "Make sure you have access to your recovery key before removing this device",
+            "check_recovery_key_title": "Make sure you have access to your recovery key before signing out",
             "continue": "Continue to sign out",
             "description": "Are you sure you want to sign out?",
             "generate_recovery_key": "Generate new recovery key",
             "keep_access_description": "Make sure you always have access to another verified device or your recovery key to avoid losing your encrypted chat history.",
             "key_checked_title": "Your recovery key is active",
             "setup_key_backup_title": "You're about to lose access to your encrypted chats",
-            "setup_secure_backup_description": "This is your only device. If you remove it you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.",
+            "setup_secure_backup_description": "This is your only device. If you sign out, you'll need a recovery key in order to confirm your digital identity and restore your encrypted chats the next time you sign in.",
             "skip_key_backup": "Sign out anyway"
         },
         "misconfigured_body": "Ask your %(brand)s admin to check <a>your config</a> for incorrect or duplicate entries.",
@@ -304,8 +304,8 @@
         "registration_username_validation": "Use lowercase letters, numbers, dashes and underscores only",
         "reset_password": {
             "confirm_new_password": "Confirm new password",
-            "devices_logout_success": "All your devices have been removed and will no longer receive push notifications. To re-enable notifications, sign in again on each device.",
-            "other_devices_logout_warning_1": "Removing your devices will delete the message encryption keys stored on them, making encrypted chat history unreadable.",
+            "devices_logout_success": "All your devices have been signed out and will no longer receive push notifications. To re-enable notifications, sign in again on each device.",
+            "other_devices_logout_warning_1": "Signing out your devices will delete the message encryption keys stored on them, making encrypted chat history unreadable.",
             "other_devices_logout_warning_2": "To keep access to your chat history in encrypted rooms, set up recovery before continuing — or export your message keys from one of your other devices.",
             "password_not_entered": "A new password must be entered.",
             "passwords_mismatch": "New passwords must match each other.",
@@ -313,7 +313,7 @@
             "rate_limit_error_with_time": "Too many attempts in a short time. Retry after %(timeout)s.",
             "reset_successful": "Your password has been reset.",
             "return_to_login": "Return to login screen",
-            "sign_out_other_devices": "Remove other devices"
+            "sign_out_other_devices": "Sign out other devices"
         },
         "reset_password_action": "Reset password",
         "reset_password_button": "Forgot password?",
@@ -336,8 +336,8 @@
         "server_picker_title": "Choose your account provider",
         "server_picker_title_default": "Server Options",
         "server_picker_title_registration": "Host account on",
-        "session_logged_out_description": "This device was removed. Sign in again to continue.",
-        "session_logged_out_title": "Device removed",
+        "session_logged_out_description": "You've been signed out. Sign in again to continue.",
+        "session_logged_out_title": "Signed out",
         "set_email": {
             "description": "This will allow you to reset your password and receive notifications.",
             "verification_pending_description": "Please check your email and open the link it contains. Once this is done, select Continue.",
@@ -1138,11 +1138,11 @@
         "non_urgent_echo_failure_toast": "Your server isn't responding to some <a>requests</a>.",
         "resource_limits": "This service has exceeded one of its resource limits.",
         "session_restore": {
-            "clear_storage_button": "Remove this device",
-            "clear_storage_description": "Remove this device together with its encryption keys?",
+            "clear_storage_button": "Sign out",
+            "clear_storage_description": "Sign out and clear this device's encryption keys?",
             "description_1": "Your saved sign-in couldn't be restored.",
             "description_2": "If you have previously used a more recent version of %(brand)s, your saved data may be incompatible with this version. Close this window and return to the more recent version.",
-            "description_3": "Clearing your browser's storage may fix the problem, but will remove this device and cause any encrypted chat history to become unreadable.",
+            "description_3": "Clearing your browser's storage may fix the problem, but will sign you out and cause any encrypted chat history to become unreadable.",
             "title": "Couldn't restore your sign-in"
         },
         "something_went_wrong": "Something went wrong!",
@@ -2549,7 +2549,7 @@
                 "title": "Advanced"
             },
             "confirm_key_storage_off": "Are you sure you want to keep key storage turned off?",
-            "confirm_key_storage_off_description": "If you remove all your devices you will lose your message history and will need to verify all your existing contacts again. <a>Learn more</a>",
+            "confirm_key_storage_off_description": "If you sign out of all your devices you will lose your message history and will need to verify all your existing contacts again. <a>Learn more</a>",
             "delete_key_storage_title": "Are you sure you want to delete key storage?",
             "device_not_verified_button": "Verify this device",
             "device_not_verified_description": "You need to verify this device in order to view your encryption settings.",
@@ -2888,27 +2888,27 @@
         "send_read_receipts_unsupported": "Your server doesn't support disabling sending read receipts.",
         "send_typing_notifications": "Send typing notifications",
         "sessions": {
-            "best_security_note": "Verify your devices and remove any you don't recognise or no longer use.",
+            "best_security_note": "Verify your devices and sign out any you don't recognise or no longer use.",
             "confirm_sign_out": {
-                "one": "Confirm removing this device",
-                "other": "Confirm removing these devices"
+                "one": "Confirm signing out this device",
+                "other": "Confirm signing out these devices"
             },
             "confirm_sign_out_body": {
-                "one": "Select the button below to confirm removing this device.",
-                "other": "Select the button below to confirm removing these devices."
+                "one": "Select the button below to confirm signing out this device.",
+                "other": "Select the button below to confirm signing out these devices."
             },
             "confirm_sign_out_continue": {
-                "one": "Remove device",
-                "other": "Remove devices"
+                "one": "Sign out device",
+                "other": "Sign out devices"
             },
             "confirm_sign_out_sso": {
-                "one": "Confirm removing this device by using Single Sign On to prove your identity.",
-                "other": "Confirm removing these devices by using Single Sign On to prove your identity."
+                "one": "Confirm signing out this device by using Single Sign On to prove your identity.",
+                "other": "Confirm signing out these devices by using Single Sign On to prove your identity."
             },
             "current_session": "Current device",
             "desktop_session": "Desktop app",
             "details_heading": "Device details",
-            "device_unverified_description": "Verify this device, or remove it if you don't recognise it.",
+            "device_unverified_description": "Verify this device, or sign it out if you don't recognise it.",
             "device_unverified_description_current": "Verify your current device for enhanced secure messaging.",
             "device_verified_description": "This device is ready for secure messaging.",
             "device_verified_description_current": "Your current device is ready for secure messaging.",
@@ -2925,8 +2925,8 @@
             "inactive_days": "Inactive for %(inactiveAgeDays)s+ days",
             "inactive_sessions": "Inactive devices",
             "inactive_sessions_explainer_1": "Inactive devices are devices you haven't used in some time, but they continue to receive encryption keys.",
-            "inactive_sessions_explainer_2": "Removing inactive devices improves security and performance, and makes it easier for you to identify if a new device is suspicious.",
-            "inactive_sessions_list_description": "Remove devices you haven't used in %(inactiveAgeDays)s days or more.",
+            "inactive_sessions_explainer_2": "Signing out inactive devices improves security and performance, and makes it easier for you to identify if a new device is suspicious.",
+            "inactive_sessions_list_description": "Sign out devices you haven't used in %(inactiveAgeDays)s days or more.",
             "ip": "IP address",
             "last_activity": "Last activity",
             "manage": "Manage this device",
@@ -2956,15 +2956,15 @@
             "sign_in_with_qr_button": "Show QR code",
             "sign_in_with_qr_description": "Use a QR code to sign in to another device and set up secure messaging.",
             "sign_in_with_qr_unsupported": "Not supported by your account provider",
-            "sign_out": "Remove this session",
-            "sign_out_all_other_sessions": "Remove all other devices (%(otherSessionsCount)s)",
+            "sign_out": "Sign out of this device",
+            "sign_out_all_other_sessions": "Sign out all other devices (%(otherSessionsCount)s)",
             "sign_out_confirm_description": {
-                "one": "Are you sure you want to remove %(count)s device?",
-                "other": "Are you sure you want to remove %(count)s devices?"
+                "one": "Are you sure you want to sign out %(count)s device?",
+                "other": "Are you sure you want to sign out %(count)s devices?"
             },
             "sign_out_n_sessions": {
-                "one": "Remove %(count)s device",
-                "other": "Remove %(count)s devices"
+                "one": "Sign out %(count)s device",
+                "other": "Sign out %(count)s devices"
             },
             "title": "Devices",
             "unknown_session": "Unknown client",
@@ -2975,13 +2975,13 @@
             "unverified_sessions": "Unverified devices",
             "unverified_sessions_explainer_1": "Unverified devices have been signed in with your credentials but not confirmed with your digital identity.",
             "unverified_sessions_explainer_2": "You should make especially certain that you recognise these devices as they could represent an unauthorised use of your account.",
-            "unverified_sessions_list_description": "Verify your devices for enhanced secure messaging, or remove those you don't recognise or no longer use.",
+            "unverified_sessions_list_description": "Verify your devices for enhanced secure messaging, or sign out those you don't recognise or no longer use.",
             "url": "URL",
             "verified_session": "Verified device",
             "verified_sessions": "Verified devices",
             "verified_sessions_explainer_1": "Verified devices have been confirmed with your digital identity.",
             "verified_sessions_explainer_2": "This means that you have all the keys needed to unlock your encrypted messages and confirm to other users that you trust this device.",
-            "verified_sessions_list_description": "Remove any device you don't recognise or no longer use.",
+            "verified_sessions_list_description": "Sign out any device you don't recognise or no longer use.",
             "verify_session": "Verify device",
             "web_session": "Browser"
         },
