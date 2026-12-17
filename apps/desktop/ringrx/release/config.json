@@ -8,7 +8,9 @@
     "ringrx": {
         "escrow": true,
         "meet": true,
-        "todos": true
+        "todos": true,
+        "sms": true,
+        "trust_key_backup": true
     },
     "branding": {
         "logo_link_url": "https://ringrx.com",

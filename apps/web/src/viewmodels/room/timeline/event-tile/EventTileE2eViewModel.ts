@@ -13,6 +13,7 @@ import { BaseViewModel } from "@element-hq/web-shared-components";
 import { isLocalRoom } from "../../../../utils/localRoom/isLocalRoom";
 import { objectHasDiff } from "../../../../utils/objects";
 import { getEventTileE2ePadlockViewState, type EventTileE2ePadlockViewState } from "./EventTileE2eState";
+import { shieldToShow } from "../../../../ringrx/encryption"; // [ringrx]
 
 export interface EventTileE2eViewModelProps {
     /** Matrix client used for crypto verification lookups. */
@@ -191,7 +192,11 @@ export class EventTileE2eViewModel extends BaseViewModel<EventTileE2ePadlockView
             return;
         }
 
-        this.setShieldState(encryptionInfo.shieldColour, encryptionInfo.shieldReason);
+        // [ringrx] restored history, and customers in text message rooms
+        const shown = await shieldToShow(this.props.cli, verificationEvent, encryptionInfo);
+        if (this.isDisposed || requestId !== this.verificationRequestId) return;
+
+        this.setShieldState(shown.shieldColour, shown.shieldReason);
     }
 
     private setShieldState(shieldColour: EventShieldColour, shieldReason: EventShieldReason | null): void {

@@ -64,6 +64,7 @@ import { CommandPartCreator } from "../../../editor/parts";
 import SettingsStore from "../../../settings/SettingsStore";
 import { parseEvent } from "../../../editor/deserialize";
 import EditorModel from "../../../editor/model";
+import { isSmsRoom } from "../../../ringrx/sms"; // [ringrx]
 
 const AVATAR_SIZE = 30;
 
@@ -291,7 +292,8 @@ const ForwardDialog: React.FC<IProps> = ({ matrixClient: cli, event, permalinkCr
             sortRoomsByRecency(
                 cli
                     .getVisibleRooms()
-                    .filter((room) => room.getMyMembership() === KnownMembership.Join && !room.isSpaceRoom()),
+                    .filter((room) => room.getMyMembership() === KnownMembership.Join && !room.isSpaceRoom())
+                    .filter((room) => !isSmsRoom(room)), // [ringrx] it would go to the customer
                 cli.getSafeUserId(),
             ),
         [cli],

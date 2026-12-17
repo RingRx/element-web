@@ -1,0 +1,137 @@
+/*
+Copyright 2026 RingRx
+
+SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+Please see LICENSE files in the repository root for full details.
+*/
+
+/*
+ * SMS rooms in Matrix: what is one, what the bot reported, removing a colleague, and which device
+ * encrypted for a customer. Only the SDK: no Element code and no React.
+ */
+
+import {
+    ClientPrefix,
+    Method,
+    RelationType,
+    type MatrixClient,
+    type MatrixEvent,
+    type Relations,
+    type Room,
+    type RoomMember,
+} from "matrix-js-sdk/src/matrix";
+import { KnownMembership } from "matrix-js-sdk/src/types";
+
+import { smsEnabled } from "./flag";
+import {
+    SMS_BOT_LOCALPART,
+    SMS_GHOST_PREFIX,
+    SMS_NOTE_MSGTYPE,
+    SMS_REQUEST_EVENT,
+    SMS_SENT_ELSEWHERE,
+    SMS_STATE,
+    SMS_STATUS_EVENT,
+    customerLabel,
+    describeStatus,
+    isFile,
+    parseSmsRoom,
+    type SmsRoom,
+    type SmsStatus,
+} from "./protocol";
+
+/** The bot of this server. */
+export function smsBot(client: MatrixClient): string {
+    return `${SMS_BOT_LOCALPART}:${client.getDomain()}`;
+}
+
+/** The SMS conversation of a room, or null. Only the state that the bot set counts. */
+export function smsRoom(room: Room | null | undefined): SmsRoom | null {
+    if (!room || !smsEnabled()) return null;
+    const event = room.currentState?.getStateEvents(SMS_STATE, "");
+    return event && event.getSender() === smsBot(room.client) ? parseSmsRoom(event.getContent()) : null;
+}
+
+export function isSmsRoom(room: Room | null | undefined): boolean {
+    return smsRoom(room) !== null;
+}
+
+/** The customer of a room, as people see it. */
+export function customerName(room: Room, sms: SmsRoom): string {
+    return customerLabel(sms, room.getMember(sms.ghost)?.rawDisplayName);
+}
+
+export function isNote(event: MatrixEvent | undefined | null): boolean {
+    return event?.getContent()?.msgtype === SMS_NOTE_MSGTYPE;
+}
+
+/** Whether a message goes, or went, to the customer's phone. */
+function isOutgoing(room: Room, sms: SmsRoom, event: MatrixEvent): boolean {
+    if (event.getType() !== "m.room.message" || event.isRedacted() || event.isDecryptionFailure()) return false;
+    const { msgtype, [SMS_SENT_ELSEWHERE]: elsewhere } = event.getContent();
+    const sender = event.getSender();
+    if (sender === smsBot(room.client)) return typeof elsewhere === "object";
+    // The bridge answers for these; everything else in the room is internal.
+    return sender !== sms.ghost && (msgtype === "m.text" || msgtype === "m.emote" || isFile(msgtype));
+}
+
+/** The bot's reports about a message, once there is one. */
+export function smsReports(room: Room | null | undefined, event: MatrixEvent): Relations | undefined {
+    return room?.relations.getChildEventsForEvent(event.getId()!, RelationType.Reference, SMS_STATUS_EVENT);
+}
+
+/** What became of a text, or null when there is nothing to show. */
+export function smsStatus(room: Room | null | undefined, event: MatrixEvent, now = Date.now()): SmsStatus | null {
+    const sms = smsRoom(room);
+    // With a send status the message is not on the server yet: Element shows that itself.
+    if (!sms || !room || event.status !== null || !isOutgoing(room, sms, event)) return null;
+    const bot = smsBot(room.client);
+    const reports = (smsReports(room, event)?.getRelations() ?? [])
+        .filter((report) => report.getSender() === bot)
+        .map((report) => ({ ts: report.getTs(), ...(report.getContent() as { status: unknown; reason?: unknown }) }));
+    return describeStatus(reports, event.getTs(), now);
+}
+
+/** Whether this user can have `member` removed: a colleague in an SMS room, not oneself. */
+export function canRemoveFromSms(room: Room, member: RoomMember): boolean {
+    const me = room.client.getSafeUserId();
+    if (!isSmsRoom(room) || member.userId === me || room.getMyMembership() !== KnownMembership.Join) return false;
+    const suffix = `:${room.client.getDomain()}`;
+    if (!member.userId.endsWith(suffix) || member.userId.startsWith("@_")) return false;
+    if (["@ringrx", SMS_BOT_LOCALPART].includes(member.userId.slice(0, -suffix.length))) return false;
+    return [KnownMembership.Join, KnownMembership.Invite].includes(member.membership as KnownMembership);
+}
+
+/**
+ * Asks the bot to remove a colleague: members have equal power, and Matrix lets nobody remove an
+ * equal. Sent as it is, not through client.sendEvent, which would encrypt it: the bridge reads
+ * requests without keys. It holds user IDs only.
+ */
+export async function removeFromSms(room: Room, userId: string): Promise<void> {
+    const { client, roomId } = room;
+    await client.http.authedRequest(
+        Method.Put,
+        `/rooms/${encodeURIComponent(roomId)}/send/${SMS_REQUEST_EVENT}/${encodeURIComponent(client.makeTxnId())}`,
+        undefined,
+        { action: "remove", user_id: userId },
+        { prefix: ClientPrefix.V3 },
+    );
+}
+
+/** Whether a message of a customer was encrypted by a device that our SMS bot has signed. */
+export async function encryptedBySmsBot(client: MatrixClient, event: MatrixEvent): Promise<boolean> {
+    const sms = smsRoom(client.getRoom(event.getRoomId()));
+    const crypto = client.getCrypto();
+    const sender = event.getSender();
+    const key = event.getSenderKey();
+    if (!sms || !crypto || !key || sender !== sms.ghost) return false;
+    if (!sender.startsWith(SMS_GHOST_PREFIX) || !sender.endsWith(`:${client.getDomain()}`)) return false;
+
+    const bot = smsBot(client);
+    const devices = (await crypto.getUserDeviceInfo([bot], true)).get(bot);
+    for (const device of devices?.values() ?? []) {
+        if (device.getIdentityKey() !== key) continue;
+        const status = await crypto.getDeviceVerificationStatus(bot, device.deviceId);
+        return status?.signedByOwner === true;
+    }
+    return false;
+}

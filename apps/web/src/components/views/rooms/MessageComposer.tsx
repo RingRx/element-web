@@ -48,6 +48,7 @@ import { type SettingUpdatedPayload } from "../../../dispatcher/payloads/Setting
 import MessageComposerButtons from "./MessageComposerButtons";
 import AccessibleButton, { type ButtonEvent } from "../elements/AccessibleButton";
 import { type ViewRoomPayload } from "../../../dispatcher/payloads/ViewRoomPayload";
+import * as sms from "../../../ringrx/sms"; // [ringrx] text message rooms
 import { isLocalRoom } from "../../../utils/localRoom/isLocalRoom";
 import { type VoiceMessageRecording } from "../../../audio/VoiceMessageRecording";
 import { SendWysiwygComposer, sendMessage, getConversionFunctions } from "./wysiwyg_composer/";
@@ -371,6 +372,8 @@ export class MessageComposer extends React.Component<IProps, IState> {
     };
 
     private renderPlaceholderText = (): string => {
+        const smsPlaceholder = sms.smsPlaceholder(this.props.room); // [ringrx]
+        if (smsPlaceholder) return smsPlaceholder;
         if (this.props.replyToEvent) {
             const replyingToThread = this.props.relation?.rel_type === THREAD_RELATION_TYPE.name;
             if (replyingToThread && this.props.e2eStatus) {
@@ -703,12 +706,22 @@ export class MessageComposer extends React.Component<IProps, IState> {
                         replyToEvent={this.props.replyToEvent}
                         permalinkCreator={this.props.permalinkCreator}
                     />
+                    {/* [ringrx] text or internal note */}
+                    <sms.RingRxSmsBar room={this.props.room} replyToEvent={this.props.replyToEvent} />
                     <div className="mx_MessageComposer_row">
                         {leftIcon}
                         {composer}
                         <div className="mx_MessageComposer_actions">
                             {controls}
-                            {canSendMessages && (
+                            {/* [ringrx] only what can be a text */}
+                            {canSendMessages && sms.isSmsRoom(this.props.room) && (
+                                <sms.RingRxSmsButtons
+                                    room={this.props.room}
+                                    addEmoji={this.addEmoji}
+                                    menuPosition={menuPosition}
+                                />
+                            )}
+                            {canSendMessages && !sms.isSmsRoom(this.props.room) && (
                                 <MessageComposerButtons
                                     addEmoji={this.addEmoji}
                                     haveRecording={this.state.haveRecording}
@@ -733,7 +746,9 @@ export class MessageComposer extends React.Component<IProps, IState> {
                                     key="controls_send"
                                     onClick={this.sendMessage}
                                     title={
-                                        this.state.haveRecording ? _t("composer|send_button_voice_message") : undefined
+                                        this.state.haveRecording
+                                            ? _t("composer|send_button_voice_message")
+                                            : sms.smsSendLabel(this.props.room) // [ringrx]
                                     }
                                 />
                             )}
@@ -748,6 +763,7 @@ export class MessageComposer extends React.Component<IProps, IState> {
 const MessageComposerWithMatrixClient = withMatrixClientHOC(MessageComposer);
 
 export default function MessageComposerWrapper(props: Omit<IProps, "mxClient" | "urlPreviewVm">): JSX.Element {
+    sms.useSmsComposer(props.room); // [ringrx] renders again when the switch changes
     const { showUrlPreview } = useScopedRoomContext("showUrlPreview");
     const client = useMatrixClientContext();
     const urlPreviewVm = useCreateAutoDisposedViewModel(

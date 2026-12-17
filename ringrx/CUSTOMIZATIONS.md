@@ -9,7 +9,7 @@ same commit.**
 - **Strategy and branding rules:** `ringrx_cookbook_deb/ringrx_matrix/CLIENT_FORK_STRATEGY.md`
   (C55) and `CLIENT_BRANDING.md`. Server side: `ENGINE_SPEC.md`.
 - **Inventory as of:** 2026-12-10 (commit `6ffcdb3` "changing room naming conventions", plus
-  the to-do work marked *pending commit* below).
+  the work marked *pending commit* below).
 
 ## Conventions
 
@@ -43,6 +43,8 @@ ships it as `config.ringrx.json` and Chef merges in the server keys.
 | `"ringrx": {"escrow": true}` | Recovery key escrow (C54): no recovery-key prompts |
 | `"ringrx": {"meet": true}` | Call buttons start RingRx Meet meetings |
 | `"ringrx": {"todos": true}` | My to-dos (*pending commit*) |
+| `"ringrx": {"sms": true}` | Text message (SMS) rooms (§11, *pending commit*) |
+| `"ringrx": {"trust_key_backup": true}` | No warning on messages whose key came from the key backup (§12, *pending commit*) |
 | `desktop_builds` | "Get the desktop app" (§10). The release config ships `available: false`; the cookbook turns it on for every stack |
 | `brand` | "RingRx Chat" |
 | `help_url`, `help_encryption_url` | Help links (see Help links) |
@@ -212,6 +214,44 @@ Server side, **on by default** (cookbook `ringrx_matrix`):
   `RingRx-Chat.dmg` (not built yet). `matrix_attributes.element_desktop_builds` overrides per
   stack (e.g. `{"available": false}`). Desktop's `apply-env.mjs` does not copy the key.
 
+## 11. Text message (SMS) rooms — `"ringrx": {"sms": true}` (*pending commit*, 2026-12-17)
+
+A room that the bot `@ringrx-sms` marked with the state `com.ringrx.sms` is a conversation with a
+phone number: what is typed there is sent as a text. The composer has a switch between a text and
+an internal note, each text shows its delivery status, and a colleague can be removed (through the
+bot). Design: `sms-bridge.md`, `sms-bridge-service.md` §13; the contract is in the README of
+`ringrx_sms_bridge`.
+
+**One module: `apps/web/src/ringrx/sms/`**, the rule for our features since the PTT plan
+(`ptt-implementation-plan.md` §4). `index.ts` is the only entry point and lists the parts and the
+hooks. `protocol.ts` has no imports and `matrix.ts` needs only the SDK, so another client can take
+them. `boundary.test.ts` fails when something else reaches into the module, or a hook is added
+without listing it.
+
+| # | Upstream file | Hook |
+|---|---|---|
+| 1 | `Lifecycle.ts` | `smsInit`: the guard on everything that is sent, and (with Element's own `registerMessageRenderer`) how notes and statuses are shown; no Edit |
+| 2 | `components/views/rooms/MessageComposer.tsx` | The switch, the placeholder, the send button's label, and our own buttons |
+| 3 | `viewmodels/room/RoomUploadViewModel.tsx` | No files by button, drop or paste |
+| 4 | `components/views/dialogs/ForwardDialog.tsx` | SMS rooms are not in the list: a forwarded message would go to the customer |
+| 5 | `components/views/right_panel/user_info/UserInfoAdminToolsContainer.tsx` | "Remove from conversation" |
+| 6 | `viewmodels/room/timeline/event-tile/EventTileE2eViewModel.ts` | `shieldToShow` (§12): accepts the bot's device for the customer |
+
+**At each upgrade:**
+- `client.sendEvent` must still be what every way to send goes through (`guard.ts`). If not, an
+  internal note could go to the customer.
+- Nothing slow may stand between Enter and `sendMessage` in `SendMessageComposer` (`guard.ts`).
+- Run `pnpm exec vitest run --project unit src/ringrx/sms src/ringrx/encryption`.
+
+`MMS_LAUNCH` marks what changes when pictures are launched.
+
+## 12. Which encryption warnings show — `"ringrx": {"trust_key_backup": true}` (*pending commit*, 2026-12-17)
+
+"The authenticity of this encrypted message can't be guaranteed on this device." is not shown for
+keys that came from the key backup. Every sign-in is a new device (C50), so it would stand on nearly
+all history. All other warnings stay. What it gives up is in `apps/web/src/ringrx/encryption/index.ts`.
+Hook 6 of §11.
+
 ---
 
 ## Upgrading to a new upstream version
@@ -223,7 +263,7 @@ Server side, **on by default** (cookbook `ringrx_matrix`):
    upstream moved code, put the hook at the equivalent place and update the row.
 4. Re-apply §4 text, §5 links, §6 webpack and the snapshot/test updates.
 5. Check: `git grep -n "\[ringrx\]"` matches the tables; `ringrx/build-web.sh test-types`;
-   the RingRx tests (`escrow`, `meet`, `todos`, `RingRxAbout`) and the upstream tests listed
+   the RingRx tests (`escrow`, `meet`, `todos`, `sms/`, `encryption/`, `RingRxAbout`) and the upstream tests listed
    in §4 — targeted runs, not the whole suite. Re-check §4's wording rule against upstream's
    new strings (`grep -i "remov" src/i18n/strings/en_EN.json`).
 6. Update the base version and inventory date at the top of this file.

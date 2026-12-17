@@ -71,6 +71,7 @@ import { CallStatusListener } from "./CallStatusListener.ts";
 import { CallStore } from "./stores/CallStore.ts";
 import { ModuleApi } from "./modules/Api.ts";
 import { endSignInSession } from "./ringrx/escrow";
+import { smsInit } from "./ringrx/sms"; // [ringrx]
 
 const HOMESERVER_URL_KEY = "mx_hs_url";
 const ID_SERVER_URL_KEY = "mx_is_url";
@@ -1105,6 +1106,7 @@ async function startMatrixClient(
     SDKContextClass.instance.typingStore.reset();
     ToastStore.sharedInstance().reset();
 
+    smsInit(client); // [ringrx] text message rooms (ringrx/sms)
     DialogOpener.instance.prepare(client);
     SDKContextClass.instance.notifier.start();
     UserActivity.sharedInstance().start();

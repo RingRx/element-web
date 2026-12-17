@@ -21,6 +21,7 @@ import { useMuteButtonViewModel } from "../../../viewmodels/right_panel/user_inf
 import { useBanButtonViewModel } from "../../../viewmodels/right_panel/user_info/admin/UserInfoBanButtonViewModel";
 import { useRoomKickButtonViewModel } from "../../../viewmodels/right_panel/user_info/admin/UserInfoKickButtonViewModel";
 import { useRedactMessagesButtonViewModel } from "../../../viewmodels/right_panel/user_info/admin/UserInfoRedactButtonViewModel";
+import { RingRxSmsRemoveButton, canRemoveFromSms } from "../../../../ringrx/sms"; // [ringrx]
 
 const Container: React.FC<{
     children: ReactNode;
@@ -169,6 +170,10 @@ export const UserInfoAdminToolsContainer: React.FC<IBaseRoomProps> = ({
                 stopUpdating={stopUpdating}
             />
         );
+    }
+    // [ringrx] in a text message room the bot removes people
+    if (!kickButton && canRemoveFromSms(room, member)) {
+        kickButton = <RingRxSmsRemoveButton key={member.userId} room={room} member={member} />;
     }
     if (vm.shouldShowRedactButton) {
         redactButton = (

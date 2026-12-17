@@ -48,6 +48,7 @@ import type { ActionPayload } from "../../dispatcher/payloads";
 import { type AttachmentOpen } from "@matrix-org/analytics-events/types/typescript/AttachmentOpen";
 import { PosthogAnalytics } from "../../PosthogAnalytics";
 import type { AttachmentCancel } from "@matrix-org/analytics-events/types/typescript/AttachmentCancel";
+import { explainNoFiles, smsRefusesFiles } from "../../ringrx/sms"; // [ringrx]
 
 const logger = rootLogger.getChild("RoomUploadViewModel");
 
@@ -98,7 +99,7 @@ export class RoomUploadViewModel
     };
 
     private updateOptions(): void {
-        const maySendMessage = this.room.maySendMessage();
+        const maySendMessage = this.room.maySendMessage() && !smsRefusesFiles(this.room); // [ringrx]
         this.snapshot.set({
             mayDragAndDropFile: maySendMessage,
             options: maySendMessage
@@ -205,6 +206,11 @@ export class RoomUploadViewModel
     private checkCanUpload(): boolean {
         if (this.client.isGuest()) {
             this.dispatcher.dispatch({ action: "require_registration" });
+            return false;
+        }
+        // [ringrx] a file pasted into a text message room
+        if (smsRefusesFiles(this.room)) {
+            void explainNoFiles(this.room);
             return false;
         }
         return true;
