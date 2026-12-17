@@ -6,8 +6,9 @@ Please see LICENSE files in the repository root for full details.
 */
 
 /*
- * How an SMS room is called in the room list and the room header. As in the softphone: the group (or
- * the customer) is the title, and the line below says what kind it is and with whom.
+ * How an SMS room is called in the room list and the room header: the customer is the title, and the
+ * line below says what kind it is (Direct, or Group and the group). A group SMS also has the group
+ * badge on its avatar in the list (RingRxSmsListAvatar), as in the softphone.
  */
 
 import React, { type JSX } from "react";

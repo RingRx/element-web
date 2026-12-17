@@ -46,18 +46,33 @@ describe("protocol", () => {
         }
     });
 
-    it("shows a room as the softphone does", () => {
+    it("names a room by the customer, with the kind below it", () => {
         const group = { ...ROOM, group: "Front Desk" };
-        expect(smsTitle(group, "Front Desk • Group SMS • (555) 222-3333")).toEqual({
-            title: "Front Desk",
-            detail: "Group • (555) 222-3333",
+        expect(smsTitle(group, "Front Desk, (555) 000-1111 • Group SMS • (555) 222-3333")).toEqual({
+            title: "(555) 222-3333",
+            detail: "Group • Front Desk",
         });
-        expect(smsTitle(group, "Front Desk • Group SMS • Ann Lee")?.detail).toBe("Group • Ann Lee • (555) 222-3333");
-        expect(smsTitle(ROOM, "(555) 222-3333 • Direct SMS")).toEqual({
+        expect(smsTitle(group, "Front Desk, (555) 000-1111 • Group SMS • Ann Lee, (555) 222-3333")).toEqual({
+            title: "Ann Lee",
+            detail: "Group • Front Desk • (555) 222-3333",
+        });
+        // A group without its name: from the state, or none
+        expect(smsTitle(group, "(555) 000-1111 • Group SMS • (555) 222-3333")?.detail).toBe("Group • Front Desk");
+        expect(smsTitle(ROOM, "Group SMS • (555) 222-3333")?.detail).toBe("Group SMS");
+        expect(smsTitle(ROOM, "Ryan Lee, (555) 000-1111 • Direct SMS • (555) 222-3333")).toEqual({
             title: "(555) 222-3333",
             detail: "Direct SMS",
         });
+        expect(smsTitle(ROOM, "(555) 000-1111 • Direct SMS • Ann Lee, (555) 222-3333")).toEqual({
+            title: "Ann Lee",
+            detail: "Direct • (555) 222-3333",
+        });
+        // The first names
         expect(smsTitle(ROOM, "Ann Lee • Direct SMS")).toEqual({ title: "Ann Lee", detail: "Direct • (555) 222-3333" });
+        expect(smsTitle(group, "Front Desk • Group SMS • Ann Lee")).toEqual({
+            title: "Ann Lee",
+            detail: "Group • Front Desk • (555) 222-3333",
+        });
         expect(smsTitle(ROOM, "(555) 222-3333")).toBeNull();
         expect(fromLabel(group)).toBe("the Front Desk number");
         expect(fromLabel(ROOM)).toBe("(555) 000-1111");

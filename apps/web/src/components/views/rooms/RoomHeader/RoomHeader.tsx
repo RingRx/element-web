@@ -59,7 +59,7 @@ import { LocalRoom } from "../../../../models/LocalRoom.ts";
 import { useIsEncrypted } from "../../../../hooks/useIsEncrypted.ts";
 import { useUserStatus } from "../../../../hooks/useUserStatus.ts";
 import { SDKContext } from "../../../../contexts/SDKContext.ts";
-import { RingRxSmsHeaderDetail, isSmsRoom, smsListName } from "../../../../ringrx/sms"; // [ringrx]
+import { RingRxSmsHeaderDetail, isSmsRoom, smsAvatarProps, smsListName } from "../../../../ringrx/sms"; // [ringrx]
 
 function RoomHeaderButtons({ room, extraButtons }: { room: Room; extraButtons?: JSX.Element }): JSX.Element {
     const sdkContext = useContext(SDKContext);
@@ -458,9 +458,8 @@ export default function RoomHeader({
                     {/* We hide this from the tabIndex list as it is a pointer shortcut and superfluous for a11y */}
                     {/* Disable on-click actions until the room is created */}
                     <RoomAvatar
-                        room={room}
+                        {...smsAvatarProps(room, oobData)} // [ringrx]
                         size="40px"
-                        oobData={oobData}
                         onClick={room instanceof LocalRoom ? undefined : onAvatarClick}
                         tabIndex={-1}
                         altText={_t("room|header_avatar_open_settings_label")}

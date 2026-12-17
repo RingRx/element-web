@@ -65,24 +65,39 @@ export function customerLabel(sms: SmsRoom, name: string | undefined): string {
     return !name || [sms.ghost, number, sms.remote].includes(name) ? number : `${name}, ${number}`;
 }
 
-/** A conversation as the softphone shows it: a title, and below it what kind it is and with whom. */
+/**
+ * A conversation in the room list and the header: the customer is the title, and below it what kind
+ * it is (Direct, or Group and the group).
+ */
 export interface SmsTitle {
     title: string;
     detail: string;
 }
 
+/** A part of a room's name: "Ann Lee, (555) 222-3333", or the number alone. Gives the name, or "". */
+function nameIn(part: string, number: string): string {
+    const name = part.endsWith(`, ${number}`) ? part.slice(0, -number.length - 2) : part;
+    return name === number ? "" : name;
+}
+
 /**
- * Splits the name that the bridge gives a room: "Ann Lee • Direct SMS", or
- * "Front Desk • Group SMS • Ann Lee". Null: a name without the kind, which is shown as it is.
+ * Splits the name that the bridge gives a room, which names both parties (for the archive):
+ * "Ryan Lee, (555) 000-1111 • Direct SMS • Ann Lee, (555) 222-3333", or
+ * "Front Desk, (555) 000-1111 • Group SMS • Ann Lee, (555) 222-3333". Also the first names, such as
+ * "Ann Lee • Direct SMS". Null: a name without the kind, which is shown as it is. The number goes
+ * below a customer's name, so that it is always in sight.
  */
 export function smsTitle(sms: SmsRoom, roomName: string): SmsTitle | null {
     const number = prettyNumber(sms.remote);
-    const direct = /^(.+) • Direct SMS$/.exec(roomName);
-    if (direct) return { title: direct[1], detail: direct[1] === number ? "Direct SMS" : `Direct • ${number}` };
-    const group = /^(.+?) • Group SMS • (.+)$/.exec(roomName);
-    if (!group) return null;
-    const customer = group[2] === number ? number : `${group[2]} • ${number}`;
-    return { title: group[1], detail: `Group • ${customer}` };
+    const m = /^(?:(.*?) • )?(Direct|Group) SMS(?: • (.*))?$/.exec(roomName);
+    if (!m) return null;
+    const [, ours = "", kind, theirs] = m;
+    const customer = nameIn(theirs ?? (kind === "Direct" ? ours : ""), number);
+    const title = customer || number;
+    if (kind === "Direct") return { title, detail: customer ? `Direct • ${number}` : "Direct SMS" };
+    const group = nameIn(ours, prettyNumber(sms.did)) || sms.group || ours;
+    const detail = group ? `Group • ${group}` : "Group SMS";
+    return { title, detail: customer ? `${detail} • ${number}` : detail };
 }
 
 /** The number that a text goes out from, as people know it. */

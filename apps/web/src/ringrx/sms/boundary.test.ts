@@ -25,6 +25,7 @@ const HOOKS = [
     "components/views/right_panel/user_info/UserInfoAdminToolsContainer.tsx",
     "components/views/rooms/MessageComposer.tsx",
     "components/views/rooms/RoomHeader/RoomHeader.tsx",
+    "components/views/rooms/RoomListPanel/RoomListView.tsx",
     "viewmodels/room-list/RoomListItemViewModel.ts",
     "viewmodels/room/RoomUploadViewModel.tsx",
     "viewmodels/room/timeline/event-tile/EventTileE2eViewModel.ts",

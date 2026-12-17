@@ -68,6 +68,21 @@ export function titleOf(room: Room): SmsTitle | null {
     return sms && smsTitle(sms, room.name);
 }
 
+/** Whether a room is a group SMS: a conversation on a group's number, not a person's. */
+export function isGroupSms(room: Room | null | undefined): boolean {
+    const sms = smsRoom(room);
+    return !!sms && (sms.group !== null || /^Group\b/.test(titleOf(room!)?.detail ?? ""));
+}
+
+/**
+ * The customer's picture: that of the user that stands for them (the bridge gives it a phone), if
+ * any. The one place that chooses it, so that a contact's own picture can come first here later.
+ */
+export function customerAvatarUrl(room: Room): string | undefined {
+    const sms = smsRoom(room);
+    return (sms && room.getMember(sms.ghost)?.getMxcAvatarUrl()) || undefined;
+}
+
 export function isNote(event: MatrixEvent | undefined | null): boolean {
     return event?.getContent()?.msgtype === SMS_NOTE_MSGTYPE;
 }

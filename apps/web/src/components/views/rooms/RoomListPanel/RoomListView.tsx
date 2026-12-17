@@ -21,6 +21,7 @@ import { KeyBindingAction } from "../../../../accessibility/KeyboardShortcuts";
 import { Landmark, LandmarkNavigation } from "../../../../accessibility/LandmarkNavigation";
 import { RoomListViewModel } from "../../../../viewmodels/room-list/RoomListViewModel";
 import { SDKContext } from "../../../../contexts/SDKContext.ts";
+import { smsListAvatar } from "../../../../ringrx/sms";
 
 /**
  * RoomListView component using shared components with proper MVVM pattern.
@@ -40,7 +41,7 @@ export function RoomListView(): JSX.Element {
 
     // Render avatar for each room - memoized to prevent re-renders
     const renderAvatar = useCallback((room: SharedRoom): ReactNode => {
-        if (room instanceof Room) return <DecoratedRoomAvatarView room={room} />;
+        if (room instanceof Room) return smsListAvatar(room) ?? <DecoratedRoomAvatarView room={room} />;
         // A preview item has no `Room`, only the data needed for its avatar
         if (room instanceof PreviewRoomAvatarData) return <RoomAvatar size="32px" oobData={room} />;
         return null;
