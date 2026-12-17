@@ -26,6 +26,10 @@ type Content = Record<string, unknown>;
 export interface SmsRoom {
     /** The customer's number, as +15552223333. */
     remote: string;
+    /** Our number, as +15550001111. */
+    did: string;
+    /** The group whose number it is, in a group SMS. */
+    group: string | null;
     /** The user that stands for the customer. */
     ghost: string;
     /** MMS_LAUNCH: files can be sent. This field goes when pictures are launched. */
@@ -36,9 +40,17 @@ export interface SmsRoom {
 
 /** Reads the content of com.ringrx.sms. The caller has checked that the bot sent it. */
 export function parseSmsRoom(content: Content): SmsRoom | null {
-    const { remote, ghost, mms, opted_out: optedOut } = content;
+    const { remote, ghost, did, group, mms, opted_out: optedOut } = content;
     if (typeof remote !== "string" || typeof ghost !== "string") return null;
-    return { remote, ghost, mms: mms === true, optedOut: optedOut === true };
+    const name = (group as { name?: unknown } | undefined | null)?.name;
+    return {
+        remote,
+        ghost,
+        did: typeof did === "string" ? did : "",
+        group: typeof name === "string" && name ? name : null,
+        mms: mms === true,
+        optedOut: optedOut === true,
+    };
 }
 
 /** A number as people write it. The same as the bridge's, which names rooms with it. */
@@ -51,6 +63,31 @@ export function prettyNumber(number: string): string {
 export function customerLabel(sms: SmsRoom, name: string | undefined): string {
     const number = prettyNumber(sms.remote);
     return !name || [sms.ghost, number, sms.remote].includes(name) ? number : `${name}, ${number}`;
+}
+
+/** A conversation as the softphone shows it: a title, and below it what kind it is and with whom. */
+export interface SmsTitle {
+    title: string;
+    detail: string;
+}
+
+/**
+ * Splits the name that the bridge gives a room: "Ann Lee • Direct SMS", or
+ * "Front Desk • Group SMS • Ann Lee". Null: a name without the kind, which is shown as it is.
+ */
+export function smsTitle(sms: SmsRoom, roomName: string): SmsTitle | null {
+    const number = prettyNumber(sms.remote);
+    const direct = /^(.+) • Direct SMS$/.exec(roomName);
+    if (direct) return { title: direct[1], detail: direct[1] === number ? "Direct SMS" : `Direct • ${number}` };
+    const group = /^(.+?) • Group SMS • (.+)$/.exec(roomName);
+    if (!group) return null;
+    const customer = group[2] === number ? number : `${group[2]} • ${number}`;
+    return { title: group[1], detail: `Group • ${customer}` };
+}
+
+/** The number that a text goes out from, as people know it. */
+export function fromLabel(sms: SmsRoom): string {
+    return sms.group ? `the ${sms.group} number` : prettyNumber(sms.did);
 }
 
 // ---------------------------------------------------------------------------

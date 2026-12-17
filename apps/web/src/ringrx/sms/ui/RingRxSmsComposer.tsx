@@ -19,7 +19,7 @@ import { type MenuProps } from "../../../components/structures/ContextMenu";
 import { EmojiButton } from "../../../components/views/rooms/EmojiButton";
 import { customerName, isNote, smsRoom } from "../matrix";
 import { isNoteMode, onSmsModeChange, setNoteMode } from "../mode";
-import { SMS_STATE, type SmsRoom } from "../protocol";
+import { SMS_STATE, fromLabel, type SmsRoom } from "../protocol";
 import { smsRefusesFiles } from "./composer";
 
 /** The SMS conversation of a room, kept current. Also renders again when a name changes. */
@@ -104,7 +104,7 @@ export function RingRxSmsBar({ room, replyToEvent }: { room: Room; replyToEvent?
                     ? "The customer opted out of texts (STOP). You can add internal notes."
                     : noteOn
                       ? "Only your team sees this. It is kept in the archive."
-                      : `Goes by text to ${customerName(room, sms)}`}
+                      : `Goes by text to ${customerName(room, sms)} from ${fromLabel(sms)}`}
             </span>
         </div>
     );

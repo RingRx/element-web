@@ -59,6 +59,7 @@ import { LocalRoom } from "../../../../models/LocalRoom.ts";
 import { useIsEncrypted } from "../../../../hooks/useIsEncrypted.ts";
 import { useUserStatus } from "../../../../hooks/useUserStatus.ts";
 import { SDKContext } from "../../../../contexts/SDKContext.ts";
+import { RingRxSmsHeaderDetail, isSmsRoom, smsListName } from "../../../../ringrx/sms"; // [ringrx]
 
 function RoomHeaderButtons({ room, extraButtons }: { room: Room; extraButtons?: JSX.Element }): JSX.Element {
     const sdkContext = useContext(SDKContext);
@@ -487,7 +488,9 @@ export default function RoomHeader({
                             aria-level={1}
                             className="mx_RoomHeader_heading"
                         >
-                            <span className="mx_RoomHeader_truncated mx_lineClamp">{roomName}</span>
+                            <span className="mx_RoomHeader_truncated mx_lineClamp">
+                                {isSmsRoom(room) ? smsListName(room) : roomName}
+                            </span>
 
                             {isDirectMessage && dmUserStatus && (
                                 <StatusTextView status={dmUserStatus} className="mx_RoomHeader_userStatus" />
@@ -529,6 +532,8 @@ export default function RoomHeader({
 
                             {isRoomEncrypted && historyVisibilityIcon(historyVisibility)}
                         </Text>
+                        {/* [ringrx] */}
+                        <RingRxSmsHeaderDetail room={room} />
                     </Box>
                 </button>
                 {/* If the room is local-only then we don't want to show any additional buttons, as it won't work */}

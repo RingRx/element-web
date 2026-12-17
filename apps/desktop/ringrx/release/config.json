@@ -86,6 +86,7 @@
     "setting_defaults": {
         "layout": "bubble",
         "breadcrumbs": true,
+        "Spaces.allRoomsInHome": true,
         "ctrlFForSearch": true,
         "MessageComposerInput.showStickersButton": false,
         "e2ee.manuallyVerifyAllSessions": false,

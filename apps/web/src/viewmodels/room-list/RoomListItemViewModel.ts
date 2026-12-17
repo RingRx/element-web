@@ -46,6 +46,7 @@ import RoomListStoreV3 from "../../stores/room-list-v3/RoomListStoreV3";
 import { getCustomSectionData, isDefaultSectionTag } from "../../stores/room-list-v3/section";
 import { _t } from "../../languageHandler";
 import { fetchUserStatus } from "../../utils/userStatus";
+import { smsListDetail, smsListName } from "../../ringrx/sms"; // [ringrx]
 
 /**
  * View section type without `isSelected` field
@@ -251,6 +252,7 @@ export class RoomListItemViewModel
 
     private onRoomChanged = (): void => {
         this.updateItem();
+        void this.loadAndSetMessagePreview(); // [ringrx] the second line has a part of the name
     };
 
     /**
@@ -298,7 +300,7 @@ export class RoomListItemViewModel
      */
     private async loadAndSetMessagePreview(): Promise<void> {
         const messagePreview = await this.loadMessagePreview();
-        this.snapshot.merge({ messagePreview });
+        this.snapshot.merge({ messagePreview: smsListDetail(this.props.room, messagePreview) }); // [ringrx]
     }
 
     /**
@@ -402,7 +404,7 @@ export class RoomListItemViewModel
         return {
             id: room.roomId,
             room,
-            name: room.name,
+            name: smsListName(room), // [ringrx]
             isBold: notifState.hasAnyNotificationOrActivity,
             messagePreview,
             notification: {

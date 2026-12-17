@@ -37,7 +37,7 @@ describe("SMS rooms", () => {
                 event_id: `$state${optedOut}`,
                 room_id: ROOM,
                 sender: BOT,
-                content: { remote: "+15552223333", ghost: GHOST, mms: false, opted_out: optedOut },
+                content: { remote: "+15552223333", did: "+15550001111", ghost: GHOST, mms: false, opted_out: optedOut },
             }),
         ]);
     };
@@ -63,7 +63,7 @@ describe("SMS rooms", () => {
     it("switches between a text and a note", async () => {
         render(<RingRxSmsBar room={room} />);
         expect(text()).toHaveAttribute("aria-checked", "true");
-        expect(screen.getByText("Goes by text to (555) 222-3333")).toBeInTheDocument();
+        expect(screen.getByText("Goes by text to (555) 222-3333 from (555) 000-1111")).toBeInTheDocument();
         await userEvent.click(note());
         expect(note()).toHaveAttribute("aria-checked", "true");
         expect(isNoteMode(ROOM)).toBe(true);

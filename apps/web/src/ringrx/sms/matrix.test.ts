@@ -18,7 +18,14 @@ describe("matrix", () => {
 
     describe("smsRoom", () => {
         it("reads the state that the bot set", () => {
-            expect(smsRoom(makeRoom())).toEqual({ remote: "+15552223333", ghost: GHOST, mms: false, optedOut: false });
+            expect(smsRoom(makeRoom())).toEqual({
+                remote: "+15552223333",
+                did: "+15550001111",
+                group: null,
+                ghost: GHOST,
+                mms: false,
+                optedOut: false,
+            });
         });
 
         it("is null without the flag, without the state, and for state of anyone else", () => {

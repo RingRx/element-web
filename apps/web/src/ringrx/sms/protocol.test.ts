@@ -7,15 +7,28 @@ Please see LICENSE files in the repository root for full details.
 
 import { describe, expect, it } from "vitest";
 
-import { customerLabel, describeStatus, parseSmsRoom, prettyNumber, toNote, toText, type SmsReport } from "./protocol";
+import {
+    customerLabel,
+    describeStatus,
+    fromLabel,
+    parseSmsRoom,
+    prettyNumber,
+    smsTitle,
+    toNote,
+    toText,
+    type SmsReport,
+} from "./protocol";
 
 const GHOST = "@_sms_abc:rrx.test";
-const ROOM = { remote: "+15552223333", ghost: GHOST, mms: false, optedOut: false };
+const ROOM = { remote: "+15552223333", did: "+15550001111", group: null, ghost: GHOST, mms: false, optedOut: false };
 
 describe("protocol", () => {
     it("reads the state of a room", () => {
-        expect(parseSmsRoom({ remote: "+15552223333", ghost: GHOST, mms: false, opted_out: false })).toEqual(ROOM);
-        expect(parseSmsRoom({ remote: "+15552223333", ghost: GHOST, mms: true, opted_out: true })).toEqual({
+        const state = { remote: "+15552223333", did: "+15550001111", ghost: GHOST, mms: false, opted_out: false };
+        expect(parseSmsRoom(state)).toEqual(ROOM);
+        expect(parseSmsRoom({ ...state, group: { id: 7, name: "Front Desk" } })?.group).toBe("Front Desk");
+        for (const group of [null, {}, { name: 5 }, "x"]) expect(parseSmsRoom({ ...state, group })?.group).toBeNull();
+        expect(parseSmsRoom({ ...state, mms: true, opted_out: true })).toEqual({
             ...ROOM,
             mms: true,
             optedOut: true,
@@ -31,6 +44,23 @@ describe("protocol", () => {
         for (const name of ["(555) 222-3333", "+15552223333", GHOST, "", undefined]) {
             expect(customerLabel(ROOM, name)).toBe("(555) 222-3333");
         }
+    });
+
+    it("shows a room as the softphone does", () => {
+        const group = { ...ROOM, group: "Front Desk" };
+        expect(smsTitle(group, "Front Desk • Group SMS • (555) 222-3333")).toEqual({
+            title: "Front Desk",
+            detail: "Group • (555) 222-3333",
+        });
+        expect(smsTitle(group, "Front Desk • Group SMS • Ann Lee")?.detail).toBe("Group • Ann Lee • (555) 222-3333");
+        expect(smsTitle(ROOM, "(555) 222-3333 • Direct SMS")).toEqual({
+            title: "(555) 222-3333",
+            detail: "Direct SMS",
+        });
+        expect(smsTitle(ROOM, "Ann Lee • Direct SMS")).toEqual({ title: "Ann Lee", detail: "Direct • (555) 222-3333" });
+        expect(smsTitle(ROOM, "(555) 222-3333")).toBeNull();
+        expect(fromLabel(group)).toBe("the Front Desk number");
+        expect(fromLabel(ROOM)).toBe("(555) 000-1111");
     });
 
     it("makes a note, with its label in both forms", () => {

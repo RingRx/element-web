@@ -34,6 +34,8 @@ Please see LICENSE files in the repository root for full details.
  *   4 ForwardDialog.tsx                 SMS rooms are not in the list: it would go to the customer
  *   5 UserInfoAdminToolsContainer.tsx   "Remove from conversation"
  *   6 EventTileE2eViewModel.ts          the bot's device (through ringrx/encryption)
+ *   7 RoomListItemViewModel.ts          the group or customer, and below it the kind
+ *   8 RoomHeader.tsx                    the same
  *
  * Unlike ringrx/ptt, the module is not loaded later: until the guard is there, a note could go out
  * as a text. With the flag off it does nothing.
@@ -44,3 +46,4 @@ export { canRemoveFromSms, isSmsRoom } from "./matrix";
 export { explainNoFiles, smsPlaceholder, smsRefusesFiles, smsSendLabel } from "./ui/composer";
 export { RingRxSmsBar, RingRxSmsButtons, useSmsComposer } from "./ui/RingRxSmsComposer";
 export { RingRxSmsRemoveButton } from "./ui/RingRxSmsRemoveButton";
+export { RingRxSmsHeaderDetail, smsListDetail, smsListName } from "./ui/RingRxSmsTitle";

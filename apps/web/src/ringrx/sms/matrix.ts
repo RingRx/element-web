@@ -35,8 +35,10 @@ import {
     describeStatus,
     isFile,
     parseSmsRoom,
+    smsTitle,
     type SmsRoom,
     type SmsStatus,
+    type SmsTitle,
 } from "./protocol";
 
 /** The bot of this server. */
@@ -58,6 +60,12 @@ export function isSmsRoom(room: Room | null | undefined): boolean {
 /** The customer of a room, as people see it. */
 export function customerName(room: Room, sms: SmsRoom): string {
     return customerLabel(sms, room.getMember(sms.ghost)?.rawDisplayName);
+}
+
+/** The title of an SMS room and the line below it, or null for another room. */
+export function titleOf(room: Room): SmsTitle | null {
+    const sms = smsRoom(room);
+    return sms && smsTitle(sms, room.name);
 }
 
 export function isNote(event: MatrixEvent | undefined | null): boolean {
