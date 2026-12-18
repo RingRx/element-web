@@ -46,7 +46,7 @@ import RoomListStoreV3 from "../../stores/room-list-v3/RoomListStoreV3";
 import { getCustomSectionData, isDefaultSectionTag } from "../../stores/room-list-v3/section";
 import { _t } from "../../languageHandler";
 import { fetchUserStatus } from "../../utils/userStatus";
-import { onSmsNamesChange, smsListDetail, smsListName } from "../../ringrx/sms"; // [ringrx]
+import { onSmsNamesChange, openAddContact, smsListDetail, smsListName, smsNeedsContact } from "../../ringrx/sms"; // [ringrx]
 
 /**
  * View section type without `isSelected` field
@@ -429,6 +429,7 @@ export class RoomListItemViewModel
             canCopyRoomLink,
             canMarkAsRead,
             canMarkAsUnread,
+            canAddContact: smsNeedsContact(room), // [ringrx]
             roomNotifState,
             sections,
             areSectionsEnabled,
@@ -462,6 +463,8 @@ export class RoomListItemViewModel
     public onToggleLowPriority = (): void => {
         tagRoom(this.props.room, DefaultTagID.LowPriority);
     };
+
+    public onAddContact = (): void => openAddContact(this.props.room); // [ringrx]
 
     public onInvite = (): void => {
         dispatcher.dispatch({

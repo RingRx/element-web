@@ -15,8 +15,9 @@ Please see LICENSE files in the repository root for full details.
 import { ClientEvent, RoomStateEvent, type MatrixClient, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 
 import { lookupNames } from "./engine";
-import { smsBot, smsRoom } from "./matrix";
-import { SMS_STATE } from "./protocol";
+import { customerName, smsBot, smsRoom } from "./matrix";
+import { SMS_STATE, prettyNumber } from "./protocol";
+import { type Room } from "matrix-js-sdk/src/matrix";
 
 const STALE_MS = 15 * 60 * 1000;
 const CHUNK = 500;
@@ -30,6 +31,12 @@ const listeners = new Set<() => void>();
 /** The user's own name for a customer's number, if they saved one. */
 export function privateName(remote: string): string | undefined {
     return names.get(remote);
+}
+
+/** An SMS room whose customer has no name for this user: shared or private. Offers "Add to contacts". */
+export function smsNeedsContact(room: Room): boolean {
+    const sms = smsRoom(room);
+    return !!sms && customerName(room, sms, privateName) === prettyNumber(sms.remote);
 }
 
 export function onSmsNamesChange(listener: () => void): () => void {

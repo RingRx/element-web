@@ -29,11 +29,18 @@ export interface UserInfoVerificationSectionState {
     verifySelectedUser: () => void;
 }
 
-const useHasCrossSigningKeys = (cli: MatrixClient, member: User, canVerify: boolean): boolean | undefined => {
+const useHasCrossSigningKeys = (
+    cli: MatrixClient,
+    member: User,
+    canVerify: boolean,
+    known: boolean,
+): boolean | undefined => {
     return useAsyncMemo(async () => {
-        if (!canVerify) return undefined;
+        // [ringrx] Once the user's status is known and they cannot be verified (a user with no device,
+        // such as an SMS customer), the answer is no: undefined would keep the spinner forever.
+        if (!canVerify) return known ? false : undefined;
         return cli.getCrypto()?.userHasCrossSigningKeys(member.userId, true);
-    }, [cli, member, canVerify]);
+    }, [cli, member, canVerify, known]);
 };
 
 /**
@@ -57,7 +64,12 @@ export const useUserInfoVerificationViewModel = (
     const isMe = member.userId === sdkContext.client!.getUserId();
     const canVerify = hasUserVerificationStatus && !isUserVerified && !isMe && devices && devices.length > 0;
 
-    const hasCrossSigningKeys = useHasCrossSigningKeys(sdkContext.client!, member as User, canVerify);
+    const hasCrossSigningKeys = useHasCrossSigningKeys(
+        sdkContext.client!,
+        member as User,
+        canVerify,
+        hasUserVerificationStatus,
+    );
     const verifySelectedUser = (): void => verifyUser(sdkContext.rightPanelStore, sdkContext.client!, member as User);
 
     return {

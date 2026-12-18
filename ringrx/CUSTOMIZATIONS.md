@@ -237,15 +237,20 @@ without listing it.
 | 4 | `components/views/dialogs/ForwardDialog.tsx` | SMS rooms are not in the list: a forwarded message would go to the customer |
 | 5 | `components/views/right_panel/user_info/UserInfoAdminToolsContainer.tsx` | "Remove from conversation" |
 | 6 | `viewmodels/room/timeline/event-tile/EventTileE2eViewModel.ts` | `shieldToShow` (§12): accepts the bot's device for the customer |
-| 7 | `viewmodels/room-list/RoomListItemViewModel.ts` | `smsListName`, `smsListDetail`: two lines in the room list, as in the softphone; drawn again when private names change |
+| 7 | `viewmodels/room-list/RoomListItemViewModel.ts` | `smsListName`, `smsListDetail`: two lines in the room list, as in the softphone; drawn again when private names change; `canAddContact` and `onAddContact` |
 | 8 | `components/views/rooms/RoomHeader/RoomHeader.tsx` | The same two lines in the room header, and the customer's avatar in a group SMS; private names |
 | 9 | `components/views/rooms/RoomListPanel/RoomListView.tsx` | The customer's avatar and the group badge in the room list, in a group SMS |
 | 10 | `viewmodels/room-list/RoomListHeaderViewModel.ts` | "New text" in the room list's + menu: `canStartText` and `startText` |
 | 11 | `packages/shared-components/.../RoomListHeaderView.tsx` | The two optional fields of hook 10 in the view's types |
 | 12 | `packages/shared-components/.../menu/ComposeMenuView.tsx` | The menu item "New text" |
+| 13 | `components/views/right_panel/user_info/UserInfoBasicOptionsView.tsx` | The customer's profile: "Add to contacts" in place of "Send message" (a chat with the stand-in user would reach nobody) |
+| 14 | `packages/shared-components/.../RoomListItemView/RoomListItemView.tsx` | The optional `canAddContact` and `onAddContact` of hook 7 in the view's types |
+| 15 | `packages/shared-components/.../RoomListItemView/RoomListItemMoreOptionsMenu.tsx` | "Add to contacts" in a room's "…" menu and its right-click menu |
+| 16 | `components/viewmodels/right_panel/user_info/UserInfoHeaderVerificationViewModel.ts` | A fix, not a hook: a user with no device (the customer) showed a spinner forever in the profile |
 
-Hooks 11 and 12 are in Element's shared components and do not import the module (it is in
-`apps/web`), so `boundary.test.ts` cannot see them: check them by hand at each upgrade.
+Hooks 11, 12, 14 and 15 are in Element's shared components and do not import the module (it is in
+`apps/web`), and 16 imports nothing, so `boundary.test.ts` cannot see them: check them by hand at
+each upgrade.
 
 The bridge names the rooms with both parties, for the archive: `<owner>, <number> • Direct SMS •
 <customer>, <number>` or `<group>, <number> • Group SMS • <customer>, <number>`. Hooks 7 and 8 show
@@ -256,7 +261,8 @@ the whole name is shown. Limit: a screen reader hears only the title in the room
 `/synapse/sms/numbers`, `/sms/start`, `/sms/contacts/list`, `/sms/contacts/lookup` and
 `/sms/contacts` with the Matrix token, as huddles do. "New text" opens a conversation from the
 user's own number or a group's, and sends nothing. "Add to contacts" (in the bar above the composer,
-when the customer has no name) saves a private or shared contact. `names.ts` keeps the user's private
+when the customer has no name) saves a private or shared contact. The same item is in the room's "…" menu and in the
+customer's profile (2026-12-18). `names.ts` keeps the user's private
 names in memory only; they replace the number or the shared name in the list, the header and the
 composer, never a name that people gave the room, and are never written to a room. The sender's name
 on the messages stays the shared one.

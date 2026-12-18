@@ -95,4 +95,15 @@ describe("<UserInfoHeaderVerificationView />", () => {
         await waitFor(() => expect(screen.getByText("(User verification unavailable)")).toBeInTheDocument());
         expect(container).toMatchSnapshot();
     });
+
+    // [ringrx] An SMS customer has no device: the badge must settle rather than spin forever.
+    it("renders verification unavailable for a user with no device", async () => {
+        mockCrypto.getUserVerificationStatus.mockResolvedValue(new UserVerificationStatus(false, false, false));
+        render(
+            <UserInfoHeaderVerificationView member={defaultMember} devices={[]} />,
+            clientAndSDKContextRenderOptions(mockClient, sdkContext),
+        );
+        await waitFor(() => expect(screen.getByText("(User verification unavailable)")).toBeInTheDocument());
+        expect(mockCrypto.userHasCrossSigningKeys).not.toHaveBeenCalled();
+    });
 });

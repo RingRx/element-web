@@ -9,8 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
 
 import { enable, makeRoom } from "./fixtures";
-import { customerName, smsRoom, titleOf } from "./matrix";
-import { onSmsNamesChange, privateName, refreshNames, resetSmsNames } from "./names";
+import { customerName, isSmsCustomer, smsRoom, titleOf } from "./matrix";
+import { onSmsNamesChange, privateName, refreshNames, resetSmsNames, smsNeedsContact } from "./names";
+import { GHOST } from "./fixtures";
 
 describe("private contact names", () => {
     beforeEach(() => enable());
@@ -30,6 +31,16 @@ describe("private contact names", () => {
         const renamed = makeRoom({ ghostName: "Ann Lee" });
         (renamed as { name: string }).name = "(555) 000-1111 • Direct SMS • Knee, (555) 222-3333";
         expect(titleOf(renamed, privateName)?.title).toBe("Knee");
+    });
+
+    it('decide where "Add to contacts" is offered: a customer without any name', () => {
+        const room = makeRoom({ ghostName: "(555) 222-3333" });
+        expect(smsNeedsContact(room)).toBe(true);
+        expect(smsNeedsContact(makeRoom({ ghostName: "Ann Lee" }))).toBe(false);
+        resetSmsNames({ "+15552223333": "Mom" });
+        expect(smsNeedsContact(room)).toBe(false);
+        expect(isSmsCustomer(room, GHOST)).toBe(true);
+        expect(isSmsCustomer(room, "@jane:rrx.test")).toBe(false);
     });
 
     it("are asked from the Engine for every SMS room, and tell who listens", async () => {

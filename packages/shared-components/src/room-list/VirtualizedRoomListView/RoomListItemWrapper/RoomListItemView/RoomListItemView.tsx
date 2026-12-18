@@ -95,6 +95,8 @@ export interface RoomListItemViewSnapshot {
     canMarkAsRead: boolean;
     /** Can mark the room as unread */
     canMarkAsUnread: boolean;
+    /** [ringrx] A text message room whose customer has no name: offer "Add to contacts" */
+    canAddContact?: boolean;
     /** The room's notification state */
     roomNotifState: RoomNotifState;
     /** Available sections the room can be assigned to */
@@ -125,6 +127,8 @@ export interface RoomListItemViewActions {
     onToggleLowPriority: () => void;
     /** Called when inviting users to the room */
     onInvite: () => void;
+    /** [ringrx] Called to name the customer of a text message room */
+    onAddContact?: () => void;
     /** Called when copying the room link */
     onCopyRoomLink: () => void;
     /** Called when leaving the room */

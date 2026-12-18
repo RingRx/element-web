@@ -23,6 +23,7 @@ const HOOKS = [
     "Lifecycle.ts",
     "components/views/dialogs/ForwardDialog.tsx",
     "components/views/right_panel/user_info/UserInfoAdminToolsContainer.tsx",
+    "components/views/right_panel/user_info/UserInfoBasicOptionsView.tsx",
     "components/views/rooms/MessageComposer.tsx",
     "components/views/rooms/RoomHeader/RoomHeader.tsx",
     "components/views/rooms/RoomListPanel/RoomListView.tsx",

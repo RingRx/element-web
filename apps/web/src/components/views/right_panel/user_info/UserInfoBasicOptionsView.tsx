@@ -16,6 +16,7 @@ import { useUserInfoBasicOptionsViewModel } from "../../../viewmodels/right_pane
 import { Container, type Member } from "../UserInfo";
 import { shouldShowComponent } from "../../../../customisations/helpers/UIComponents";
 import { UIComponent } from "../../../../settings/UIFeature";
+import { RingRxSmsContactItem, isSmsCustomer } from "../../../../ringrx/sms"; // [ringrx]
 
 const MessageButton = ({
     member,
@@ -117,7 +118,8 @@ export const UserInfoBasicOptionsView: React.FC<{
     return (
         <Container>
             {children}
-            {directMessageButton}
+            {/* [ringrx] the customer of a text message room is a phone number, not a person to chat with */}
+            {isSmsCustomer(room, member.userId) ? <RingRxSmsContactItem room={room} /> : directMessageButton}
             {inviteUserButton}
             {readReceiptButton}
             {shareUserButton}

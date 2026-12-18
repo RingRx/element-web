@@ -18,11 +18,11 @@ import { useRoomUploadViewModel } from "../../../viewmodels/room/RoomUploadViewM
 import { type MenuProps } from "../../../components/structures/ContextMenu";
 import { EmojiButton } from "../../../components/views/rooms/EmojiButton";
 import { customerName, isNote, smsRoom } from "../matrix";
-import { privateName } from "../names";
+import { privateName, smsNeedsContact } from "../names";
 import { openAddContact } from "./RingRxSmsDialogs";
 import { useSmsNames } from "./RingRxSmsTitle";
 import { isNoteMode, onSmsModeChange, setNoteMode } from "../mode";
-import { SMS_STATE, fromLabel, prettyNumber, type SmsRoom } from "../protocol";
+import { SMS_STATE, fromLabel, type SmsRoom } from "../protocol";
 import { smsRefusesFiles } from "./composer";
 
 /** The SMS conversation of a room, kept current. Also renders again when a name changes. */
@@ -111,7 +111,7 @@ export function RingRxSmsBar({ room, replyToEvent }: { room: Room; replyToEvent?
                       ? "Only your team sees this. It is kept in the archive."
                       : `Goes by text to ${customerName(room, sms, privateName)} from ${fromLabel(sms)}`}
             </span>
-            {customerName(room, sms, privateName) === prettyNumber(sms.remote) && (
+            {smsNeedsContact(room) && (
                 <button
                     type="button"
                     onClick={() => openAddContact(room)}

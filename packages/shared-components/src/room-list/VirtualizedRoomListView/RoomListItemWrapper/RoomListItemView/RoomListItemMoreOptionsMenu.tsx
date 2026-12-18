@@ -127,6 +127,16 @@ export function MoreOptionContent({ vm }: MoreOptionContentProps): JSX.Element {
                     hideChevron={true}
                 />
             )}
+            {/* [ringrx] name the customer of a text message room */}
+            {snapshot.canAddContact && vm.onAddContact && (
+                <MenuItem
+                    Icon={UserAddIcon}
+                    label="Add to contacts"
+                    onSelect={vm.onAddContact}
+                    onClick={(evt) => evt.stopPropagation()}
+                    hideChevron={true}
+                />
+            )}
             {snapshot.canCopyRoomLink && (
                 <MenuItem
                     Icon={LinkIcon}
