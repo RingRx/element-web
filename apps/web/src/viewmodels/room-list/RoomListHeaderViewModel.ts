@@ -33,6 +33,7 @@ import { SortingAlgorithm } from "../../stores/room-list-v3/skip-list/sorters";
 import { SettingLevel } from "../../settings/SettingLevel";
 import { createRoom, hasCreateRoomRights } from "./utils";
 import { ReleaseAnnouncementStore } from "../../stores/ReleaseAnnouncementStore";
+import { openNewText, smsEnabled } from "../../ringrx/sms"; // [ringrx]
 
 export interface Props {
     /**
@@ -148,6 +149,8 @@ export class RoomListHeaderViewModel
             areSectionsEnabled: SettingsStore.getValue("RoomList.showSections"),
         });
     };
+
+    public startText = (): void => openNewText(); // [ringrx]
 
     public createChatRoom = (e: Event): void => {
         defaultDispatcher.fire(Action.CreateChat);
@@ -348,5 +351,6 @@ function computeHeaderSpaceState(
         canAccessSpaceSettings,
         displaySectionReleaseAnnouncement,
         areSectionsEnabled,
+        canStartText: smsEnabled(), // [ringrx]
     };
 }

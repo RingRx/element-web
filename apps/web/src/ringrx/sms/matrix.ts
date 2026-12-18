@@ -58,14 +58,14 @@ export function isSmsRoom(room: Room | null | undefined): boolean {
 }
 
 /** The customer of a room, as people see it. */
-export function customerName(room: Room, sms: SmsRoom): string {
-    return customerLabel(sms, room.getMember(sms.ghost)?.rawDisplayName);
+export function customerName(room: Room, sms: SmsRoom, nameOf?: (remote: string) => string | undefined): string {
+    return customerLabel(sms, room.getMember(sms.ghost)?.rawDisplayName, nameOf?.(sms.remote));
 }
 
 /** The title of an SMS room and the line below it, or null for another room. */
-export function titleOf(room: Room): SmsTitle | null {
+export function titleOf(room: Room, nameOf?: (remote: string) => string | undefined): SmsTitle | null {
     const sms = smsRoom(room);
-    return sms && smsTitle(sms, room.name);
+    return sms && smsTitle(sms, room.name, room.getMember(sms.ghost)?.rawDisplayName, nameOf?.(sms.remote));
 }
 
 /** Whether a room is a group SMS: a conversation on a group's number, not a person's. */

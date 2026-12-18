@@ -13,6 +13,7 @@ import { ModuleApi } from "../../modules/Api";
 import { smsEnabled } from "./flag";
 import { guardSends } from "./guard";
 import { isSmsRoom } from "./matrix";
+import { startNames } from "./names";
 import { RingRxSmsMessage } from "./ui/RingRxSmsMessage";
 
 let registered = false;
@@ -27,6 +28,7 @@ function findEvent(roomId: string, eventId: string): MatrixEvent | undefined {
 export function smsInit(client: MatrixClient): void {
     if (!smsEnabled()) return;
     guardSends(client);
+    startNames(client);
     if (registered) return;
     registered = true;
     // Element's own extension point for messages.

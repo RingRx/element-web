@@ -18,8 +18,11 @@ import { useRoomUploadViewModel } from "../../../viewmodels/room/RoomUploadViewM
 import { type MenuProps } from "../../../components/structures/ContextMenu";
 import { EmojiButton } from "../../../components/views/rooms/EmojiButton";
 import { customerName, isNote, smsRoom } from "../matrix";
+import { privateName } from "../names";
+import { openAddContact } from "./RingRxSmsDialogs";
+import { useSmsNames } from "./RingRxSmsTitle";
 import { isNoteMode, onSmsModeChange, setNoteMode } from "../mode";
-import { SMS_STATE, fromLabel, type SmsRoom } from "../protocol";
+import { SMS_STATE, fromLabel, prettyNumber, type SmsRoom } from "../protocol";
 import { smsRefusesFiles } from "./composer";
 
 /** The SMS conversation of a room, kept current. Also renders again when a name changes. */
@@ -34,6 +37,7 @@ function useSmsRoom(room: Room): SmsRoom | null {
 /** Renders the caller again when the switch or the conversation of the room changes. */
 export function useSmsComposer(room: Room): void {
     useSyncExternalStore(onSmsModeChange, () => isNoteMode(room.roomId));
+    useSmsNames(); // the placeholder has the user's private name
     useSmsRoom(room);
 }
 
@@ -41,6 +45,7 @@ export function useSmsComposer(room: Room): void {
 export function RingRxSmsBar({ room, replyToEvent }: { room: Room; replyToEvent?: MatrixEvent }): JSX.Element | null {
     const note = useSyncExternalStore(onSmsModeChange, () => isNoteMode(room.roomId));
     const sms = useSmsRoom(room);
+    useSmsNames();
     const { roomId } = room;
     const optedOut = !!sms?.optedOut;
 
@@ -104,8 +109,25 @@ export function RingRxSmsBar({ room, replyToEvent }: { room: Room; replyToEvent?
                     ? "The customer opted out of texts (STOP). You can add internal notes."
                     : noteOn
                       ? "Only your team sees this. It is kept in the archive."
-                      : `Goes by text to ${customerName(room, sms)} from ${fromLabel(sms)}`}
+                      : `Goes by text to ${customerName(room, sms, privateName)} from ${fromLabel(sms)}`}
             </span>
+            {customerName(room, sms, privateName) === prettyNumber(sms.remote) && (
+                <button
+                    type="button"
+                    onClick={() => openAddContact(room)}
+                    style={{
+                        border: "none",
+                        background: "none",
+                        padding: 0,
+                        cursor: "pointer",
+                        font: "inherit",
+                        color: "var(--cpd-color-text-action-accent)",
+                        textDecoration: "underline",
+                    }}
+                >
+                    Add to contacts
+                </button>
+            )}
         </div>
     );
 }

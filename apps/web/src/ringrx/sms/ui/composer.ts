@@ -12,6 +12,7 @@ Please see LICENSE files in the repository root for full details.
 import { type Room } from "matrix-js-sdk/src/matrix";
 
 import { customerName, smsRoom } from "../matrix";
+import { privateName } from "../names";
 import { isNoteMode } from "../mode";
 
 /** The composer's placeholder in an SMS room, or null. */
@@ -20,7 +21,7 @@ export function smsPlaceholder(room: Room): string | null {
     if (!sms) return null;
     return sms.optedOut || isNoteMode(room.roomId)
         ? "Internal note (the customer won't see this)…"
-        : `Text message to ${customerName(room, sms)}…`;
+        : `Text message to ${customerName(room, sms, privateName)}…`;
 }
 
 /** The send button's label in an SMS room, or undefined. */

@@ -26,6 +26,7 @@ const HOOKS = [
     "components/views/rooms/MessageComposer.tsx",
     "components/views/rooms/RoomHeader/RoomHeader.tsx",
     "components/views/rooms/RoomListPanel/RoomListView.tsx",
+    "viewmodels/room-list/RoomListHeaderViewModel.ts",
     "viewmodels/room-list/RoomListItemViewModel.ts",
     "viewmodels/room/RoomUploadViewModel.tsx",
     "viewmodels/room/timeline/event-tile/EventTileE2eViewModel.ts",
@@ -37,6 +38,8 @@ const LAYERS: Record<string, string[]> = {
     "flag.ts": ["../../SdkConfig"],
     "mode.ts": [],
     "matrix.ts": ["./flag", "./protocol"],
+    "engine.ts": [],
+    "names.ts": ["./engine", "./matrix", "./protocol"],
     "guard.ts": ["./mode", "./matrix", "./protocol"],
 };
 

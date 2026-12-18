@@ -59,7 +59,7 @@ import { LocalRoom } from "../../../../models/LocalRoom.ts";
 import { useIsEncrypted } from "../../../../hooks/useIsEncrypted.ts";
 import { useUserStatus } from "../../../../hooks/useUserStatus.ts";
 import { SDKContext } from "../../../../contexts/SDKContext.ts";
-import { RingRxSmsHeaderDetail, isSmsRoom, smsAvatarProps, smsListName } from "../../../../ringrx/sms"; // [ringrx]
+import { RingRxSmsHeaderDetail, isSmsRoom, smsAvatarProps, smsListName, useSmsNames } from "../../../../ringrx/sms"; // [ringrx]
 
 function RoomHeaderButtons({ room, extraButtons }: { room: Room; extraButtons?: JSX.Element }): JSX.Element {
     const sdkContext = useContext(SDKContext);
@@ -436,6 +436,7 @@ export default function RoomHeader({
 }): JSX.Element {
     const sdkContext = useContext(SDKContext);
     const roomName = useRoomName(room);
+    useSmsNames(); // [ringrx] private contact names
     const joinRule = useRoomState(room, (state) => state.getJoinRule());
     const historyVisibility = useRoomState(room, (state) => state.getHistoryVisibility());
     const dmMember = useDmMember(room);

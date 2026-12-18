@@ -73,6 +73,10 @@ export interface RoomListHeaderViewSnapshot {
      *  Whether to display the section release announcement
      */
     displaySectionReleaseAnnouncement: boolean;
+    /**
+     * [ringrx] Whether "New text" (a text message to a phone number) is in the compose menu
+     */
+    canStartText?: boolean;
 }
 
 export interface RoomListHeaderViewActions {
@@ -124,6 +128,10 @@ export interface RoomListHeaderViewActions {
      * Close the section release announcement
      */
     closeSectionReleaseAnnouncement: () => void;
+    /**
+     * [ringrx] Open "New text"
+     */
+    startText?: () => void;
 }
 
 /**

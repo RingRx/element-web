@@ -9,6 +9,7 @@ import React, { useState, type JSX } from "react";
 import { IconButton, Menu, MenuItem, ReleaseAnnouncement } from "@vector-im/compound-web";
 import VideoCallIcon from "@vector-im/compound-design-tokens/assets/web/icons/video-call";
 import ChatIcon from "@vector-im/compound-design-tokens/assets/web/icons/chat";
+import MobileIcon from "@vector-im/compound-design-tokens/assets/web/icons/mobile"; // [ringrx]
 import RoomIcon from "@vector-im/compound-design-tokens/assets/web/icons/room";
 import SectionIcon from "@vector-im/compound-design-tokens/assets/web/icons/section";
 import PlusIcon from "@vector-im/compound-design-tokens/assets/web/icons/plus";
@@ -36,7 +37,7 @@ interface ComposeMenuViewProps {
 export function ComposeMenuView({ vm }: ComposeMenuViewProps): JSX.Element {
     const { translate: _t } = useI18n();
     const [open, setOpen] = useState(false);
-    const { canCreateRoom, canCreateVideoRoom, displaySectionReleaseAnnouncement, areSectionsEnabled } =
+    const { canCreateRoom, canCreateVideoRoom, displaySectionReleaseAnnouncement, areSectionsEnabled, canStartText } =
         useViewModel(vm);
 
     // 28px button with a 20px icon
@@ -70,6 +71,10 @@ export function ComposeMenuView({ vm }: ComposeMenuViewProps): JSX.Element {
             trigger={button}
         >
             <MenuItem Icon={ChatIcon} label={_t("action|start_chat")} onSelect={vm.createChatRoom} hideChevron />
+            {/* [ringrx] a text message to a phone number */}
+            {canStartText && vm.startText && (
+                <MenuItem Icon={MobileIcon} label="New text" onSelect={vm.startText} hideChevron />
+            )}
             {canCreateRoom && (
                 <MenuItem Icon={RoomIcon} label={_t("action|new_room")} onSelect={vm.createRoom} hideChevron />
             )}

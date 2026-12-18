@@ -46,7 +46,7 @@ import RoomListStoreV3 from "../../stores/room-list-v3/RoomListStoreV3";
 import { getCustomSectionData, isDefaultSectionTag } from "../../stores/room-list-v3/section";
 import { _t } from "../../languageHandler";
 import { fetchUserStatus } from "../../utils/userStatus";
-import { smsListDetail, smsListName } from "../../ringrx/sms"; // [ringrx]
+import { onSmsNamesChange, smsListDetail, smsListName } from "../../ringrx/sms"; // [ringrx]
 
 /**
  * View section type without `isSelected` field
@@ -145,6 +145,7 @@ export class RoomListItemViewModel
         // Subscribe to room-specific events
         this.disposables.trackListener(props.room, RoomEvent.Name, this.onRoomChanged);
         this.disposables.trackListener(props.room, RoomEvent.Tags, this.onRoomChanged);
+        this.disposables.track(onSmsNamesChange(this.onRoomChanged)); // [ringrx] private contact names
 
         // Rebuild the available sections when their order changes or when one is created/renamed/removed
         const orderSectionsRef = SettingsStore.watchSetting("RoomList.OrderedCustomSections", null, () =>

@@ -11,25 +11,32 @@ Please see LICENSE files in the repository root for full details.
  * badge on its avatar in the list (RingRxSmsListAvatar), as in the softphone.
  */
 
-import React, { type JSX } from "react";
+import React, { type JSX, useSyncExternalStore } from "react";
 import { type Room } from "matrix-js-sdk/src/matrix";
 
 import { titleOf } from "../matrix";
+import { onSmsNamesChange, privateName, smsNamesVersion } from "../names";
+
+/** Renders the caller again when the user's private names change. */
+export function useSmsNames(): void {
+    useSyncExternalStore(onSmsNamesChange, smsNamesVersion);
+}
 
 /** The title, or the room's name for a room that is not an SMS room. */
 export function smsListName(room: Room): string {
-    return titleOf(room)?.title ?? room.name;
+    return titleOf(room, privateName)?.title ?? room.name;
 }
 
 /** The second line of a room in the list: the message preview, after what this is. */
 export function smsListDetail(room: Room, preview: string | undefined): string | undefined {
-    const detail = titleOf(room)?.detail;
+    const detail = titleOf(room, privateName)?.detail;
     return detail && preview ? `${detail} • ${preview}` : (detail ?? preview);
 }
 
 /** The line below the name in the room header. */
 export function RingRxSmsHeaderDetail({ room }: { room: Room }): JSX.Element | null {
-    const detail = titleOf(room)?.detail;
+    useSmsNames();
+    const detail = titleOf(room, privateName)?.detail;
     if (!detail) return null;
     return (
         <div

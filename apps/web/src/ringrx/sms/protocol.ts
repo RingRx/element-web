@@ -60,8 +60,9 @@ export function prettyNumber(number: string): string {
 }
 
 /** The customer: the contact's name and the number, or the number alone. `name`: the ghost's name. */
-export function customerLabel(sms: SmsRoom, name: string | undefined): string {
+export function customerLabel(sms: SmsRoom, name: string | undefined, privateName?: string): string {
     const number = prettyNumber(sms.remote);
+    if (privateName) return `${privateName}, ${number}`;
     return !name || [sms.ghost, number, sms.remote].includes(name) ? number : `${name}, ${number}`;
 }
 
@@ -87,12 +88,17 @@ function nameIn(part: string, number: string): string {
  * "Ann Lee • Direct SMS". Null: a name without the kind, which is shown as it is. The number goes
  * below a customer's name, so that it is always in sight.
  */
-export function smsTitle(sms: SmsRoom, roomName: string): SmsTitle | null {
+/**
+ * `privateName`: the viewer's own name for the customer. It replaces the customer's part when that is
+ * the number or the shared contact's name (`sharedName`), not a name that people gave the room.
+ */
+export function smsTitle(sms: SmsRoom, roomName: string, sharedName?: string, privateName?: string): SmsTitle | null {
     const number = prettyNumber(sms.remote);
     const m = /^(?:(.*?) • )?(Direct|Group) SMS(?: • (.*))?$/.exec(roomName);
     if (!m) return null;
     const [, ours = "", kind, theirs] = m;
-    const customer = nameIn(theirs ?? (kind === "Direct" ? ours : ""), number);
+    let customer = nameIn(theirs ?? (kind === "Direct" ? ours : ""), number);
+    if (privateName && (!customer || customer === sharedName)) customer = privateName;
     const title = customer || number;
     if (kind === "Direct") return { title, detail: customer ? `Direct • ${number}` : "Direct SMS" };
     const group = nameIn(ours, prettyNumber(sms.did)) || sms.group || ours;
