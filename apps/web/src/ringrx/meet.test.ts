@@ -225,6 +225,34 @@ describe("ringrx meet", () => {
             expect(content[MEET_MSGTYPE]).toEqual(MEETING);
         });
 
+        it("with a guest: asks for one, keeps the guest link out of the card, and hands it over after the card", async () => {
+            const room = makeRoom();
+            const GUEST = "https://meet.example/joinme?t=abc";
+            vi.mocked(room.client.http.authedRequest).mockResolvedValue({ ...MEETING, guest_url: GUEST });
+            const onStarted = vi.fn().mockResolvedValue(undefined);
+
+            await startMeeting(room, undefined, { guest: true, title: "Front Desk", onStarted });
+
+            expect(room.client.http.authedRequest).toHaveBeenCalledWith(
+                Method.Post,
+                "/meet/start",
+                undefined,
+                { title: "Front Desk", guest: true },
+                ENGINE,
+            );
+            const card = vi.mocked(room.client.sendEvent).mock.calls[0][2] as unknown as Record<string, unknown>;
+            expect(JSON.stringify(card)).not.toContain(GUEST);
+            expect(onStarted).toHaveBeenCalledWith(expect.objectContaining({ guest_url: GUEST }));
+        });
+
+        it("keeps the meeting open when the guest link cannot be handed over", async () => {
+            const room = makeRoom();
+            await expect(
+                startMeeting(room, undefined, { guest: true, onStarted: () => Promise.reject(new Error("x")) }),
+            ).resolves.toBeUndefined();
+            expect(open).toHaveBeenLastCalledWith(SIGNED_IN, "_blank", "noopener,noreferrer");
+        });
+
         it("opens the plain link when the Engine gives no signed-in one", async () => {
             const room = makeRoom();
             vi.mocked(room.client.http.authedRequest).mockResolvedValue({ ...MEETING, open_url: null });

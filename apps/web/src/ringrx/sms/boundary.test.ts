@@ -27,6 +27,7 @@ const HOOKS = [
     "components/views/rooms/MessageComposer.tsx",
     "components/views/rooms/RoomHeader/RoomHeader.tsx",
     "components/views/rooms/RoomListPanel/RoomListView.tsx",
+    "hooks/room/useRoomCall.ts",
     "viewmodels/room-list/RoomListHeaderViewModel.ts",
     "viewmodels/room-list/RoomListItemViewModel.ts",
     "viewmodels/room/RoomUploadViewModel.tsx",

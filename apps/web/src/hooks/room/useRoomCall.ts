@@ -42,6 +42,7 @@ import { SDKContext } from "../../contexts/SDKContext.ts";
 import SdkConfig from "../../SdkConfig";
 import { ensureSlotOpen } from "../../utils/room/rtcSlot";
 import { meetEnabled, startMeeting } from "../../ringrx/meet"; // [ringrx]
+import { isSmsRoom, openSmsMeeting } from "../../ringrx/sms"; // [ringrx]
 
 const logger = rootLogger.getChild("useRoomCall");
 
@@ -389,7 +390,9 @@ export const useRoomCall = (
     const ringrxMeetClick = useCallback(
         (evt: React.MouseEvent | undefined): void => {
             evt?.stopPropagation();
-            void startMeeting(room, sdkContext.spaceStore);
+            // A text room: a meeting with the customer, who gets the link by text.
+            if (isSmsRoom(room)) openSmsMeeting(room, sdkContext.spaceStore);
+            else void startMeeting(room, sdkContext.spaceStore);
         },
         [room, sdkContext.spaceStore],
     );

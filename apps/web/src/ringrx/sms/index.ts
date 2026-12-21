@@ -43,6 +43,7 @@ Please see LICENSE files in the repository root for full details.
  *  13 UserInfoBasicOptionsView.tsx      the customer's profile: "Add to contacts" in place of "Send message"
  *  14 RoomListItemView.tsx              (shared-components) the snapshot field and action of "Add to contacts"
  *  15 RoomListItemMoreOptionsMenu.tsx   (shared-components) "Add to contacts" in a room's … and right-click menu
+ *  17 useRoomCall.ts                    the call button of a text room: a meeting with the customer
  *
  * Unlike ringrx/ptt, the module is not loaded later: until the guard is there, a note could go out
  * as a text. With the flag off it does nothing.
@@ -59,5 +60,6 @@ export { isSmsCustomer } from "./matrix";
 export { smsEnabled } from "./flag";
 export { openAddContact, openNewText } from "./ui/RingRxSmsDialogs";
 export { RingRxSmsContactItem } from "./ui/RingRxSmsContactItem";
+export { openSmsMeeting } from "./ui/RingRxSmsMeet";
 export { smsNeedsContact } from "./names";
 export { smsAvatarProps, smsListAvatar } from "./ui/RingRxSmsListAvatar";

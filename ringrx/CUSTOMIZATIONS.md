@@ -247,6 +247,7 @@ without listing it.
 | 14 | `packages/shared-components/.../RoomListItemView/RoomListItemView.tsx` | The optional `canAddContact` and `onAddContact` of hook 7 in the view's types |
 | 15 | `packages/shared-components/.../RoomListItemView/RoomListItemMoreOptionsMenu.tsx` | "Add to contacts" in a room's "…" menu and its right-click menu |
 | 16 | `components/viewmodels/right_panel/user_info/UserInfoHeaderVerificationViewModel.ts` | A fix, not a hook: a user with no device (the customer) showed a spinner forever in the profile |
+| 17 | `hooks/room/useRoomCall.ts` | In a text room, the call button starts a meeting with the customer (`openSmsMeeting`); elsewhere a huddle, as before |
 
 Hooks 11, 12, 14 and 15 are in Element's shared components and do not import the module (it is in
 `apps/web`), and 16 imports nothing, so `boundary.test.ts` cannot see them: check them by hand at
@@ -262,7 +263,15 @@ the whole name is shown. Limit: a screen reader hears only the title in the room
 `/sms/contacts` with the Matrix token, as huddles do. "New text" opens a conversation from the
 user's own number or a group's, and sends nothing. "Add to contacts" (in the bar above the composer,
 when the customer has no name) saves a private or shared contact. The same item is in the room's "…" menu and in the
-customer's profile (2026-12-18). `names.ts` keeps the user's private
+customer's profile (2026-12-18).
+
+**A meeting with the customer** (2026-12-21, `sms-bridge.md` #17): in a text room the call button
+asks "Start a video meeting with <customer> and text them the link?". On Start, `ringrx/meet.ts`
+asks the Engine for a meeting with `guest: true` (open to guests and locked: the customer waits in
+the lobby), opens it for the caller as host, posts the card (staff link only), then sends
+"Join our video meeting: <guest link>" as a text. The send guard lets exactly that text through
+once even when the switch is on note (`allowTextOnce`), never after STOP; after STOP the button
+explains and starts nothing. `names.ts` keeps the user's private
 names in memory only; they replace the number or the shared name in the list, the header and the
 composer, never a name that people gave the room, and are never written to a room. The sender's name
 on the messages stays the shared one.

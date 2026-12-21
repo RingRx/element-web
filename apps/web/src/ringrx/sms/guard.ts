@@ -21,6 +21,17 @@ import { isNoteMode } from "./mode";
 import { smsRoom } from "./matrix";
 import { isFile, isWords, toNote, toText } from "./protocol";
 
+/** Per room, one message that the user confirmed as a text in a dialog: the meeting link. */
+const confirmedTexts = new Map<string, string>();
+
+/**
+ * Lets one message with exactly this body go to the customer as a text, even with the switch on
+ * note: the user said "text them the link" in a dialog. Not after STOP. Used once.
+ */
+export function allowTextOnce(roomId: string, body: string): void {
+    confirmedTexts.set(roomId, body);
+}
+
 /** What to send to a room for a message. Throws when it must not be sent. */
 export function checkMessage(client: MatrixClient, roomId: string, content: IContent): IContent {
     const sms = smsRoom(client.getRoom(roomId));
@@ -30,6 +41,10 @@ export function checkMessage(client: MatrixClient, roomId: string, content: ICon
     // MMS_LAUNCH: only `note` counts. A file is never a note: the bridge would send it.
     if (isFile(content.msgtype) && (note || !sms.mms)) throw new Error("files cannot be sent in this conversation");
     if (!isWords(content.msgtype)) return content; // a note, a meeting card: the bridge sends neither
+    if (content.msgtype === "m.text" && confirmedTexts.get(roomId) === content.body) {
+        confirmedTexts.delete(roomId);
+        if (!sms.optedOut) return toText(content);
+    }
     return note ? toNote(content) : toText(content);
 }
 

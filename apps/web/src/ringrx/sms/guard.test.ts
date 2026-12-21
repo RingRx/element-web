@@ -12,7 +12,7 @@ import { type IContent, type MatrixClient, type Room } from "matrix-js-sdk/src/m
 
 import SdkConfig from "../../SdkConfig";
 import { ROOM, STATE, enable, makeRoom } from "./fixtures";
-import { checkMessage, guardSends } from "./guard";
+import { allowTextOnce, checkMessage, guardSends } from "./guard";
 import { isNoteMode, resetSmsModes, setNoteMode } from "./mode";
 import { smsPlaceholder, smsRefusesFiles, smsSendLabel } from "./ui/composer";
 
@@ -51,6 +51,18 @@ describe("what is sent", () => {
         expect(() => check(makeRoom({ state: { ...mms, opted_out: true } }), file)).toThrow();
         setNoteMode(ROOM, true);
         expect(() => check(makeRoom({ state: mms }), file)).toThrow();
+    });
+
+    it("is the confirmed meeting link as a text once, even in note mode, but not after STOP", () => {
+        setNoteMode(ROOM, true);
+        const link = { msgtype: "m.text", body: "Join our video meeting: https://m.example/joinme?t=a" };
+        allowTextOnce(ROOM, link.body);
+        expect(check(makeRoom(), { ...link, body: "something else" }).msgtype).toBe(NOTE);
+        expect(check(makeRoom(), link)).toEqual(link);
+        expect(check(makeRoom(), link).msgtype).toBe(NOTE);
+        allowTextOnce(ROOM, link.body);
+        expect(check(makeRoom({ state: { ...STATE, opted_out: true } }), link).msgtype).toBe(NOTE);
+        expect(check(makeRoom(), link).msgtype).toBe(NOTE);
     });
 
     it("is never an edit", () => {

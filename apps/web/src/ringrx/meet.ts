@@ -13,8 +13,11 @@ Please see LICENSE files in the repository root for full details.
  * button that opens the same link. Element Call, Jitsi and legacy calls never start.
  *
  * Engine API (ENGINE_SPEC.md §I), on the server name, authenticated with the Matrix token:
- *   POST /synapse/meet/start       {title} → 201 {room_id, name, meeting_id, join_url, phone,
- *                                  expires_at, open_url} · 403 not_enabled · 429 rate_limited · 401
+ *   POST /synapse/meet/start       {title, guest?} → 201 {room_id, name, meeting_id, join_url, phone,
+ *                                  expires_at, open_url, guest_url?} · 403 not_enabled · 429 rate_limited · 401
+ * With guest (a text room, sms-bridge.md #17) the meeting is open to guests and locked: the guest
+ * waits in the lobby until a host admits them. guest_url is the guest's signed link; the caller
+ * gives it to the guest (onStarted), and it never goes in the card.
  *   POST /synapse/portal_handoff   {url} → 200 {url} · 422 not_portal_link · 401
  * join_url is the portal's /joinme/<room_id>, posted in the card. open_url, and the url
  * portal_handoff gives, are that link with a one-time portal sign-in in its fragment: opened,
@@ -59,9 +62,20 @@ export interface Meeting {
     expires_at: number;
 }
 
-/** What the Engine returns for a new meeting: the card's fields, and the caller's own link. */
-interface StartedMeeting extends Meeting {
+/** What the Engine returns for a new meeting: the card's fields, the caller's own link, and the guest's. */
+export interface StartedMeeting extends Meeting {
     open_url?: string | null;
+    guest_url?: string | null;
+}
+
+/** A meeting other than an internal huddle. */
+export interface MeetingOptions {
+    /** Open to guests, locked: the guest waits in the lobby. */
+    guest?: boolean;
+    /** The title, in place of meetingTitle. */
+    title?: string;
+    /** After the card is posted: hands the guest their link. */
+    onStarted?: (meeting: StartedMeeting) => Promise<void>;
 }
 
 /** Rooms with a start in progress: a second click waits for the first. */
@@ -74,12 +88,12 @@ export function meetEnabled(): boolean {
 }
 
 /** Asks the Engine for a new one-time meeting owned by this user. */
-function requestMeeting(client: MatrixClient, title: string): Promise<StartedMeeting> {
+function requestMeeting(client: MatrixClient, title: string, guest: boolean): Promise<StartedMeeting> {
     return client.http.authedRequest<StartedMeeting>(
         Method.Post,
         "/meet/start",
         undefined,
-        { title },
+        guest ? { title, guest: true } : { title },
         engineOptions(client),
     );
 }
@@ -241,14 +255,15 @@ export function meetingTitle(room: Room, spaces?: SpaceLookup): string {
  * The call button: a new meeting, opened for the caller and posted in the room. Never throws.
  * A failure to post the card shows in the timeline as an unsent message, as for any message.
  */
-export async function startMeeting(room: Room, spaces?: SpaceLookup): Promise<void> {
+export async function startMeeting(room: Room, spaces?: SpaceLookup, options: MeetingOptions = {}): Promise<void> {
     if (starting.has(room.roomId)) return;
     starting.add(room.roomId);
     const pending = openPendingWindow();
     try {
         let meeting: StartedMeeting;
         try {
-            meeting = await requestMeeting(room.client, meetingTitle(room, spaces));
+            const title = options.title ?? meetingTitle(room, spaces);
+            meeting = await requestMeeting(room.client, title, options.guest === true);
         } catch (e) {
             logger.warn(`could not start a meeting: ${e instanceof Error ? e.message : String(e)}`);
             pending?.close();
@@ -261,6 +276,13 @@ export async function startMeeting(room: Room, spaces?: SpaceLookup): Promise<vo
             await room.client.sendEvent(room.roomId, EventType.RoomMessage, meetingContent(meeting) as never);
         } catch (e) {
             logger.warn(`could not post the meeting card: ${e instanceof Error ? e.message : String(e)}`);
+        }
+        if (options.onStarted) {
+            try {
+                await options.onStarted(meeting);
+            } catch (e) {
+                logger.warn(`could not hand the guest link over: ${e instanceof Error ? e.message : String(e)}`);
+            }
         }
     } finally {
         starting.delete(room.roomId);

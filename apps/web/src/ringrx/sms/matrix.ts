@@ -62,12 +62,12 @@ export function customerName(room: Room, sms: SmsRoom, nameOf?: (remote: string)
     return customerLabel(sms, room.getMember(sms.ghost)?.rawDisplayName, nameOf?.(sms.remote));
 }
 
-/** The title of an SMS room and the line below it, or null for another room. */
 /** Whether the user is the customer (the ghost) of this SMS room. */
 export function isSmsCustomer(room: Room, userId: string): boolean {
     return smsRoom(room)?.ghost === userId;
 }
 
+/** The title of an SMS room and the line below it, or null for another room. */
 export function titleOf(room: Room, nameOf?: (remote: string) => string | undefined): SmsTitle | null {
     const sms = smsRoom(room);
     return sms && smsTitle(sms, room.name, room.getMember(sms.ghost)?.rawDisplayName, nameOf?.(sms.remote));
