@@ -12,11 +12,13 @@ Please see LICENSE files in the repository root for full details.
  * guest link goes to the customer as a text from the room's number.
  */
 
+import React, { type JSX } from "react";
 import { EventType, MsgType, type Room } from "matrix-js-sdk/src/matrix";
 
 import Modal from "../../../Modal";
+import BaseDialog from "../../../components/views/dialogs/BaseDialog";
 import ErrorDialog from "../../../components/views/dialogs/ErrorDialog";
-import QuestionDialog from "../../../components/views/dialogs/QuestionDialog";
+import DialogButtons from "../../../components/views/elements/DialogButtons";
 import { type SpaceLookup, startMeeting } from "../../meet";
 import { allowTextOnce } from "../guard";
 import { customerName, smsRoom } from "../matrix";
@@ -39,24 +41,56 @@ export function openSmsMeeting(room: Room, spaces?: SpaceLookup): void {
         });
         return;
     }
-    Modal.createDialog(QuestionDialog, {
-        title: "Video meeting",
-        description: `Start a video meeting with ${customer} and text them the link? They wait in the lobby until you let them in.`,
-        button: "Start",
-        // Called from the click on Start, so the meeting's window may still open.
-        onFinished: (ok?: boolean) => {
-            if (!ok) return;
-            void startMeeting(room, spaces, {
-                guest: true,
-                // The guest sees the meeting's name: the group, else the caller's name (the Engine's default).
-                title: sms.group || undefined,
-                onStarted: async (meeting) => {
-                    if (!meeting.guest_url) throw new Error("no guest link");
-                    const body = meetingInvite(meeting.guest_url);
-                    allowTextOnce(room.roomId, body);
-                    await room.client.sendEvent(room.roomId, EventType.RoomMessage, { msgtype: MsgType.Text, body });
-                },
-            });
+    Modal.createDialog(SmsMeetingDialog, { room, spaces, customer, group: sms.group });
+}
+
+/** Starts the meeting; the guest link goes to the customer as a text. */
+function startWithCustomer(room: Room, spaces: SpaceLookup | undefined, group: string | null): void {
+    void startMeeting(room, spaces, {
+        guest: true,
+        // The guest sees the meeting's name: the group, else the caller's name (the Engine's default).
+        title: group || undefined,
+        onStarted: async (meeting) => {
+            if (!meeting.guest_url) throw new Error("no guest link");
+            const body = meetingInvite(meeting.guest_url);
+            allowTextOnce(room.roomId, body);
+            await room.client.sendEvent(room.roomId, EventType.RoomMessage, { msgtype: MsgType.Text, body });
         },
     });
+}
+
+/**
+ * The question. Start starts the meeting in its own click, not after the dialog closes: the
+ * meeting's window must open in the click, or the browser blocks it as a popup. (Modal gives a
+ * dialog its own onFinished, so a callback passed in props is never called.)
+ */
+export function SmsMeetingDialog({
+    room,
+    spaces,
+    customer,
+    group,
+    onFinished,
+}: {
+    room: Room;
+    spaces?: SpaceLookup;
+    customer: string;
+    group: string | null;
+    onFinished: () => void;
+}): JSX.Element {
+    return (
+        <BaseDialog title="Video meeting" onFinished={onFinished}>
+            <p>
+                Start a video meeting with {customer} and text them the link? They wait in the lobby until you let them
+                in.
+            </p>
+            <DialogButtons
+                primaryButton="Start"
+                onPrimaryButtonClick={() => {
+                    startWithCustomer(room, spaces, group);
+                    onFinished();
+                }}
+                onCancel={onFinished}
+            />
+        </BaseDialog>
+    );
 }

@@ -13,13 +13,12 @@ import SdkConfig from "../../../SdkConfig";
 import { ROOM, STATE, enable, makeRoom } from "../fixtures";
 import { checkMessage } from "../guard";
 import { resetSmsModes, setNoteMode } from "../mode";
-import { meetingInvite, openSmsMeeting } from "./RingRxSmsMeet";
+import { SmsMeetingDialog, meetingInvite, openSmsMeeting } from "./RingRxSmsMeet";
 
 const createDialog = vi.hoisted(() => vi.fn());
 const startMeeting = vi.hoisted(() => vi.fn());
 vi.mock("../../../Modal", () => ({ default: { createDialog } }));
 vi.mock("../../../components/views/dialogs/ErrorDialog", () => ({ default: "ErrorDialog" }));
-vi.mock("../../../components/views/dialogs/QuestionDialog", () => ({ default: "QuestionDialog" }));
 vi.mock("../../meet", () => ({ startMeeting }));
 
 describe("a meeting with the customer", () => {
@@ -31,11 +30,15 @@ describe("a meeting with the customer", () => {
         vi.clearAllMocks();
     });
 
-    const confirm = (ok: boolean): void => createDialog.mock.calls[0][1].onFinished(ok);
+    // What the dialog's buttons do, without drawing it.
+    const confirm = (ok: boolean): void => {
+        const props = createDialog.mock.calls[0][1];
+        if (ok) SmsMeetingDialog({ ...props, onFinished: vi.fn() }).props.children[1].props.onPrimaryButtonClick();
+    };
 
     it("asks first, and starts nothing on Cancel", () => {
         openSmsMeeting(makeRoom());
-        expect(createDialog).toHaveBeenCalledWith("QuestionDialog", expect.objectContaining({ button: "Start" }));
+        expect(createDialog).toHaveBeenCalledWith(SmsMeetingDialog, expect.objectContaining({ customer: "Ann Lee, (555) 222-3333" }));
         confirm(false);
         expect(startMeeting).not.toHaveBeenCalled();
     });
