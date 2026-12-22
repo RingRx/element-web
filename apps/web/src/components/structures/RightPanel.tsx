@@ -26,6 +26,7 @@ import NotificationPanel from "./NotificationPanel";
 import type ResizeNotifier from "../../utils/ResizeNotifier";
 import { PinnedMessagesCard } from "../views/right_panel/PinnedMessagesCard";
 import { RingRxTodosCard } from "../../ringrx/RingRxTodos"; // [ringrx]
+import { RingRxPttCard } from "../../ringrx/ptt"; // [ringrx]
 import { type RoomPermalinkCreator } from "../../utils/permalinks/Permalinks";
 import { type E2EStatus } from "../../utils/ShieldUtils";
 import TimelineCard from "../views/right_panel/TimelineCard";
@@ -204,6 +205,11 @@ export default class RightPanel extends React.Component<Props, IState> {
             case RightPanelPhases.RingRxTodos: // [ringrx] My to-dos (ringrx/todos.ts)
                 if (!!this.props.room) {
                     card = <RingRxTodosCard room={this.props.room} onClose={this.onClose} />;
+                }
+                break;
+            case RightPanelPhases.RingRxPtt: // [ringrx] Push-to-talk (ringrx/ptt)
+                if (!!this.props.room) {
+                    card = <RingRxPttCard room={this.props.room} onClose={this.onClose} />;
                 }
                 break;
             case RightPanelPhases.Timeline:

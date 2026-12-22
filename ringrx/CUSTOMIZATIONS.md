@@ -45,6 +45,7 @@ ships it as `config.ringrx.json` and Chef merges in the server keys.
 | `"ringrx": {"todos": true}` | My to-dos (*pending commit*) |
 | `"ringrx": {"sms": true}` | Text message (SMS) rooms (§11) |
 | `"ringrx": {"trust_key_backup": true}` | No warning on messages whose key came from the key backup (§12) |
+| `"ringrx": {"ptt": true}` | Push-to-talk (§13) (*pending commit*) |
 | `setting_defaults`: `"Spaces.allRoomsInHome": true` | Home is "All chats": also the rooms that are in a Space, such as group texts and General (2026-12-17). A user can turn it off under Settings → Sidebar |
 | `desktop_builds` | "Get the desktop app" (§10). The release config ships `available: false`; the cookbook turns it on for every stack |
 | `brand` | "RingRx Chat" |
@@ -291,18 +292,82 @@ keys that came from the key backup. Every sign-in is a new device (C50), so it w
 all history. All other warnings stay. What it gives up is in `apps/web/src/ringrx/encryption/index.ts`.
 Hook 6 of §11.
 
+## 13. Push-to-talk — `"ringrx": {"ptt": true}` (*pending commit*, 2026-12-22)
+
+Rooms get a push-to-talk channel, as a radio: hold the talk button and everyone in the room's channel
+hears it at once; each transmission is also posted in the room as an encrypted voice message (by
+`@ringrx`), so nothing is missed. Who is in is room state, public to the room; room moderators can
+cut, mute and remove people; a stuck microphone is muted by the service and the speaker can lift it.
+Design: `mumble-ptt.md`, `ptt-implementation-plan.md` (W5). The server and the wire protocol are in
+`RingRx/ringrx_matrix_services`, folder `ptt-server/` (`proto/SPEC.md`).
+
+**One module: `apps/web/src/ringrx/ptt/`.** `index.ts` is the only entry point and lists the parts and
+the hooks; with the flag off only `index.ts` and `flag.ts` load (the rest is a dynamic import).
+`protocol/` has no imports, and is checked against the server's conformance traces
+(`protocol/testdata/`, copied from the server repo; `SOURCE.md` says from where). `boundary.test.ts`
+fails when something else reaches into the module, a part uses a part below it, or a hook is added
+without listing it.
+
+| # | Upstream file | Hook |
+|---|---|---|
+| 1 | `Lifecycle.ts` | `pttInit`: starts the module for the signed-in client |
+| 2 | `components/views/right_panel/RoomSummaryCardView.tsx` | "Push-to-talk" in room info (`RingRxPttMenuItem`), with flag on |
+| 3 | `components/structures/RightPanel.tsx` | The room's push-to-talk card (`RingRxPttCard`) |
+| 4 | `stores/right-panel/RightPanelStorePhases.ts` | The card's phase `RingRxPtt` |
+| 5 | `stores/right-panel/RightPanelStore.ts` | Its way back to room info |
+
+Through Element's module API, so no patch: the talk button in the room header
+(`extras.addRoomHeaderButtonCallback`), the push-to-talk console in the space panel
+(`extras.setSpacePanelItem`), and the line above each recording (`registerMessageRenderer`). The
+room settings are in the card, not a settings tab. The participation and settings state events are
+hidden in the timeline as every unknown state event is.
+
+What it uses from the browser, with no new packages: WebTransport (WebSocket as the fallback),
+AudioWorklet, WebCodecs Opus. That is RingRx Chat for desktop and Chromium browsers; Safari and
+Firefox show "This browser cannot do push-to-talk". Hands-free (Shift+click) ends a transmission
+when the speaker stops talking, by an energy VAD written in the module.
+
+Server side: only the PTT service (`ringrx_matrix::ptt`). PTT lives entirely in the Matrix client: it
+signs in with a Matrix OpenID token from its own homeserver (`getOpenIdToken`), which the service
+checks with Synapse, and connects to `wss://<matrix host>/_ringrx/ptt/v1/ws` (`connect.ts`). No
+Engine call. On a stack without the service, the talk button says that push-to-talk is
+connecting, only in rooms where someone turned it on.
+
+**Keys and the desktop shell (W6).** Bindings are kept on the machine (local storage), set in the
+push-to-talk console: talk (selected room), talk straight into a room (a voice target: the selection
+does not change), select a room, stop. Keys need Ctrl, Alt or Super, or F13–F24, so typing never
+transmits. In the window a talk key is held. In RingRx Chat for desktop, with another app in front,
+the same keys are global through Electron's `globalShortcut`, which reports only presses: a talk key
+is then a tap, which the VAD ends (or a second tap, or `vad_max_s`). A held key with no speech for
+10 s ends too (a lost release). The desktop forces a release when the screen locks or the machine
+sleeps, and shows an always-on-top on-air overlay. Holding a global key (a native keyboard hook) is
+v2 (`ptt-desktop-hotkeys.md` open question 5). Code: `apps/web/src/ringrx/ptt/desktop/` and
+`apps/desktop/src/ringrx/ptt.ts` (+ `ptt.test.ts`).
+
+| # | Upstream file (desktop) | Hook |
+|---|---|---|
+| 6 | `apps/desktop/src/electron-main.ts` | `import "./ringrx/ptt.js"`: global keys, forced release, overlay |
+| 7 | `apps/desktop/src/preload.cts` | The channels `ringrx-ptt` and `ringrx-ptt-event` in Element's IPC allow-list (a sandboxed preload cannot load our files) |
+
+**At each upgrade:** run `pnpm exec vitest run --project unit src/ringrx/ptt` (web) and
+`pnpm exec vitest run src/ringrx` (desktop); check that the module API still has the three
+extension points above (`packages/module-api`).
+
+**Tests against the real server:** `transport/interop.test.ts` runs when `PTT_DEV_SERVER` names a
+development build of the edge that issues tokens at `/token`; it is skipped otherwise.
+
 ---
 
 ## Upgrading to a new upstream version
 
 1. Branch `ringrx/<new version>` from upstream's tag.
-2. Copy our folders unchanged: `ringrx/`, `apps/web/src/ringrx/`, `apps/desktop/ringrx/`,
+2. Copy our folders unchanged: `ringrx/`, `apps/web/src/ringrx/` (with `ptt/`), `apps/desktop/ringrx/`,
    `apps/web/res/themes/ringrx/`, and the replaced assets (§2, §3).
 3. Re-apply each upstream hook from the tables above (or cherry-pick and resolve). Where
    upstream moved code, put the hook at the equivalent place and update the row.
 4. Re-apply §4 text, §5 links, §6 webpack and the snapshot/test updates.
 5. Check: `git grep -n "\[ringrx\]"` matches the tables; `ringrx/build-web.sh test-types`;
-   the RingRx tests (`escrow`, `meet`, `todos`, `sms/`, `encryption/`, `RingRxAbout`) and the upstream tests listed
+   the RingRx tests (`escrow`, `meet`, `todos`, `sms/`, `encryption/`, `ptt/`, `RingRxAbout`) and the upstream tests listed
    in §4 — targeted runs, not the whole suite. Re-check §4's wording rule against upstream's
    new strings (`grep -i "remov" src/i18n/strings/en_EN.json`).
 6. Update the base version and inventory date at the top of this file.

@@ -1,0 +1,81 @@
+{
+    "name": "room_key_target",
+    "spec": "1.0-d3",
+    "description": "A desktop operator binds ward5 to a voice target and talks into it without changing the selection.",
+    "steps": [
+        {
+            "conn": "carol",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "target_set",
+                "id": 3,
+                "rooms": ["!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"]
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "target_result",
+                "id": 3,
+                "ok": true
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "first frame goes straight to ward5",
+            "hex": "01030c0009780100aa",
+            "frame": {
+                "type": "up",
+                "target": 3,
+                "press": 12,
+                "seq": 0,
+                "flags": ["START", "VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "floor",
+                "press": 12,
+                "results": [
+                    {
+                        "room": "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "result": "granted"
+                    }
+                ]
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "tx_start",
+                "tx": 3,
+                "id": "01KD2P0000CAROL0000000003C",
+                "room": "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "speaker": "@carol.acme:hs.example.test",
+                "route": "room",
+                "rx": "normal",
+                "started_at": 1797962400000
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "target_clear",
+                "id": 3
+            }
+        }
+    ]
+}

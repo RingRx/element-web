@@ -1,0 +1,51 @@
+{
+    "name": "loopback",
+    "spec": "1.0-d3",
+    "description": "Mic test: target 31 is echoed to the sender only.",
+    "steps": [
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "datagram",
+            "hex": "011f1e0009780100aa",
+            "frame": {
+                "type": "up",
+                "target": 31,
+                "press": 30,
+                "seq": 0,
+                "flags": ["START", "VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "no floor message, no listeners, no recording",
+            "json": {
+                "t": "tx_start",
+                "tx": 40,
+                "id": "01KD2P0000ALICELOOPBACK00Z",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "speaker": "@alice.acme:hs.example.test",
+                "route": "loopback",
+                "rx": "normal",
+                "selected": true,
+                "started_at": 1797962400000
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "datagram",
+            "hex": "02280008780100aa",
+            "frame": {
+                "type": "down",
+                "tx": 40,
+                "seq": 0,
+                "flags": ["VOICE"],
+                "payload": "780100aa"
+            }
+        }
+    ]
+}

@@ -1,0 +1,53 @@
+{
+    "name": "talk_busy",
+    "spec": "1.0-d3",
+    "description": "Bob presses while Alice holds the single floor in ward4.",
+    "steps": [
+        {
+            "conn": "bob",
+            "dir": "c2s",
+            "chan": "datagram",
+            "hex": "0100040009780100aa",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 4,
+                "seq": 0,
+                "flags": ["START", "VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "busy tone; client stops the press",
+            "json": {
+                "t": "floor",
+                "press": 4,
+                "results": [
+                    {
+                        "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "result": "busy",
+                        "by": "@alice.acme:hs.example.test"
+                    }
+                ]
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "client closes the press",
+            "hex": "0100040102",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 4,
+                "seq": 1,
+                "flags": ["END"],
+                "payload": ""
+            }
+        }
+    ]
+}

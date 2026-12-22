@@ -1,0 +1,100 @@
+{
+    "name": "preempt",
+    "spec": "1.0-d3",
+    "description": "Carol (power >= priority_power) preempts Alice in the priority-floor room.",
+    "steps": [
+        {
+            "conn": "carol",
+            "dir": "c2s",
+            "chan": "datagram",
+            "hex": "0100020009780100aa",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 2,
+                "seq": 0,
+                "flags": ["START", "VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "floor",
+                "press": 2,
+                "results": [
+                    {
+                        "room": "!rapidAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "result": "granted"
+                    }
+                ]
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "revoked",
+                "press": 9,
+                "room": "!rapidAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "reason": "preempted",
+                "by": "@carol.acme:hs.example.test"
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "datagram",
+            "note": "Alice's transmission ends for listeners",
+            "hex": "020b2842",
+            "frame": {
+                "type": "down",
+                "tx": 11,
+                "seq": 40,
+                "flags": ["END", "CUT"],
+                "payload": ""
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "tx_end",
+                "tx": 11,
+                "reason": "preempted"
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "tx_start",
+                "tx": 12,
+                "id": "01KD2P0000CAROL0000000003C",
+                "room": "!rapidAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "speaker": "@carol.acme:hs.example.test",
+                "route": "room",
+                "rx": "high",
+                "started_at": 1797962400800
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "datagram",
+            "hex": "020c0008780100aa",
+            "frame": {
+                "type": "down",
+                "tx": 12,
+                "seq": 0,
+                "flags": ["VOICE"],
+                "payload": "780100aa"
+            }
+        }
+    ]
+}

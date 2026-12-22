@@ -51,6 +51,7 @@ import { useRoomSummaryCardViewModel } from "../../viewmodels/right_panel/RoomSu
 import { useRoomTopicViewModel } from "../../viewmodels/right_panel/RoomSummaryCardTopicViewModel";
 import { useRoomName } from "../../../hooks/useRoomName.ts";
 import { RingRxTodosMenuItem } from "../../../ringrx/RingRxTodos"; // [ringrx]
+import { RingRxPttMenuItem, pttEnabled } from "../../../ringrx/ptt"; // [ringrx]
 
 interface IProps {
     room: Room;
@@ -268,6 +269,8 @@ const RoomSummaryCardView: React.FC<IProps> = ({
                         </MenuItem>
                         {/* [ringrx] My to-dos (ringrx/todos.ts) */}
                         <RingRxTodosMenuItem room={room} />
+                        {/* [ringrx] Push-to-talk (ringrx/ptt) */}
+                        {pttEnabled() && <RingRxPttMenuItem room={room} />}
                         <MenuItem
                             Icon={FilesIcon}
                             label={_t("right_panel|files_button")}

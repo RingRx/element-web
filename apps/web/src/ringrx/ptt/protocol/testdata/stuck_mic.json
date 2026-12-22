@@ -1,0 +1,104 @@
+{
+    "name": "stuck_mic",
+    "spec": "1.0-d3",
+    "description": "A pocket press with no voice trips the stuck-mic detector; Alice lifts her own auto-squelch.",
+    "steps": [
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "20 s of frames without VOICE",
+            "hex": "010007e80700780109aa",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 7,
+                "seq": 1000,
+                "flags": [],
+                "payload": "780109aa"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "revoked",
+                "press": 7,
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "reason": "stuck_mic"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "notice",
+                "kind": "auto_squelch",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "until": 1797962700000,
+                "self_lift": true
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "room",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "name_ref": "0O4rvS4YrMgrtxz0",
+                "floor": "single",
+                "rx": "normal",
+                "max_talk_s": 60,
+                "hold_s": 12,
+                "allow_vad_close": true,
+                "participation": "in_alert",
+                "squelch": {
+                    "mode": "talk",
+                    "until": 1797962700000,
+                    "auto": true
+                }
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "control",
+            "note": "user confirms it was an accident",
+            "json": {
+                "t": "lift_auto_squelch",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "notice",
+                "kind": "lifted",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "room",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "name_ref": "0O4rvS4YrMgrtxz0",
+                "floor": "single",
+                "rx": "normal",
+                "max_talk_s": 60,
+                "hold_s": 12,
+                "allow_vad_close": true,
+                "participation": "in_alert",
+                "squelch": null,
+                "can_talk": true
+            }
+        }
+    ]
+}

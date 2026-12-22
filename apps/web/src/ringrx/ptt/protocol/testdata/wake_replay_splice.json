@@ -1,0 +1,215 @@
+{
+    "name": "wake_replay_splice",
+    "spec": "1.0-d3",
+    "description": "Dave's sleeping iPhone is woken, resumes, replays the start of Alice's transmission and splices into live.",
+    "steps": [
+        {
+            "conn": "dave",
+            "dir": "c2s",
+            "chan": "control",
+            "note": "earlier, while on duty",
+            "json": {
+                "t": "duty",
+                "on": true,
+                "push": {
+                    "kind": "apns-ptt",
+                    "token": "a1b2c3",
+                    "topic": "com.example.chat.voip-ptt"
+                }
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "c2s",
+            "chan": "control",
+            "note": "hold expired; app suspended -> WAKEABLE",
+            "json": {
+                "t": "suspending"
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "c2s",
+            "chan": "control",
+            "note": "after the PTT push; may be 0-RTT",
+            "json": {
+                "t": "hello",
+                "v": "1.0",
+                "auth": {
+                    "resume_ticket": "rt-dave.-1"
+                },
+                "device_id": "dev-dave-ios",
+                "platform": "ios",
+                "app": "1.12.36-rrx"
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "new resume ticket",
+            "json": {
+                "t": "welcome",
+                "v": "1.0",
+                "session": "s-dave.",
+                "user": "@dave.acme:hs.example.test",
+                "resume": {
+                    "ticket": "rt-dave.-1",
+                    "expires_at": 1797991200000
+                },
+                "ref_key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY",
+                "now": 1797962400000,
+                "limits": {
+                    "max_targets": 30,
+                    "freshness_s": 10,
+                    "max_defer_s": 20,
+                    "vad_max_s": 30,
+                    "idle_s": 45,
+                    "max_frame": 1200
+                },
+                "rooms": [
+                    {
+                        "t": "",
+                        "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "name_ref": "0O4rvS4YrMgrtxz0",
+                        "floor": "single",
+                        "rx": "normal",
+                        "max_talk_s": 60,
+                        "hold_s": 12,
+                        "allow_vad_close": true,
+                        "participation": "in_alert",
+                        "squelch": null,
+                        "can_talk": true
+                    }
+                ]
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "still live",
+            "json": {
+                "t": "tx_start",
+                "tx": 1,
+                "id": "01KD2P0000ALICE0000000001A",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "speaker": "@alice.acme:hs.example.test",
+                "route": "room",
+                "rx": "normal",
+                "replay": true,
+                "started_at": 1797962400000
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "replay",
+                "tx": 1,
+                "from_seq": 0
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "replay",
+            "note": "queued frames, faster than real time",
+            "hex": "02010028780100aa",
+            "frame": {
+                "type": "down",
+                "tx": 1,
+                "seq": 0,
+                "flags": ["VOICE", "REPLAY"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "replay",
+            "hex": "02010128780101aa",
+            "frame": {
+                "type": "down",
+                "tx": 1,
+                "seq": 1,
+                "flags": ["VOICE", "REPLAY"],
+                "payload": "780101aa"
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "replay",
+            "note": "end of the queue; replay stream closes",
+            "hex": "02010228780102aa",
+            "frame": {
+                "type": "down",
+                "tx": 1,
+                "seq": 2,
+                "flags": ["VOICE", "REPLAY"],
+                "payload": "780102aa"
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "datagram",
+            "note": "live from here; client splices by seq",
+            "hex": "02010308780103aa",
+            "frame": {
+                "type": "down",
+                "tx": 1,
+                "seq": 3,
+                "flags": ["VOICE"],
+                "payload": "780103aa"
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "datagram",
+            "hex": "02010402",
+            "frame": {
+                "type": "down",
+                "tx": 1,
+                "seq": 4,
+                "flags": ["END"],
+                "payload": ""
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "tx_end",
+                "tx": 1,
+                "reason": "end"
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "app keeps the audio session until then",
+            "json": {
+                "t": "conversation",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "active": true,
+                "hold_until": 1797962412100
+            }
+        },
+        {
+            "conn": "dave",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "receipt",
+                "id": "01KD2P0000ALICE0000000001A",
+                "outcome": "woken"
+            }
+        }
+    ]
+}

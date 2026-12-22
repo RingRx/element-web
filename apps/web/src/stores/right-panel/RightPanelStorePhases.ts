@@ -23,6 +23,7 @@ export enum RightPanelPhases {
     Widget = "Widget",
     PinnedMessages = "PinnedMessages",
     RingRxTodos = "RingRxTodos", // [ringrx] My to-dos (ringrx/todos.ts)
+    RingRxPtt = "RingRxPtt", // [ringrx] Push-to-talk (ringrx/ptt)
     Timeline = "Timeline",
     Extensions = "Extensions",
     DocumentViewer = "DocumentViewer",

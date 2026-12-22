@@ -1,0 +1,81 @@
+{
+    "name": "group_partial_busy",
+    "spec": "1.0-d3",
+    "description": "A group key for ward4 + ward5: ward5 is busy, so the press goes to ward4 only.",
+    "steps": [
+        {
+            "conn": "carol",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "target_set",
+                "id": 4,
+                "rooms": [
+                    "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                    "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                ]
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "target_result",
+                "id": 4,
+                "ok": true
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "c2s",
+            "chan": "datagram",
+            "hex": "01040d0009780100aa",
+            "frame": {
+                "type": "up",
+                "target": 4,
+                "press": 13,
+                "seq": 0,
+                "flags": ["START", "VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "partial-busy cue names ward5",
+            "json": {
+                "t": "floor",
+                "press": 13,
+                "results": [
+                    {
+                        "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "result": "granted"
+                    },
+                    {
+                        "room": "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "result": "busy",
+                        "by": "@dave.acme:hs.example.test"
+                    }
+                ]
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "tx_start",
+                "tx": 15,
+                "id": "01KD2P0000CAROL0000000003C",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "speaker": "@carol.acme:hs.example.test",
+                "route": "target",
+                "rx": "normal",
+                "selected": true,
+                "started_at": 1797962400000
+            }
+        }
+    ]
+}

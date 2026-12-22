@@ -1,0 +1,99 @@
+{
+    "name": "talk_timer",
+    "spec": "1.0-d3",
+    "description": "Alice holds past max_talk_s: warning, cut, and the re-key rule.",
+    "steps": [
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "at max_talk_s - 10",
+            "json": {
+                "t": "warn",
+                "press": 3,
+                "kind": "talk_time",
+                "remaining_s": 10
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "at max_talk_s",
+            "json": {
+                "t": "revoked",
+                "press": 3,
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "reason": "cut_timer"
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "datagram",
+            "hex": "0208b81742",
+            "frame": {
+                "type": "down",
+                "tx": 8,
+                "seq": 3000,
+                "flags": ["END", "CUT"],
+                "payload": ""
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "tx_end",
+                "tx": 8,
+                "reason": "cut_timer"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "same press after the cut: dropped by the server, nothing goes out",
+            "hex": "010003b91708780101aa",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 3,
+                "seq": 3001,
+                "flags": ["VOICE"],
+                "payload": "780101aa"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "a new press after release",
+            "hex": "0100040009780100aa",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 4,
+                "seq": 0,
+                "flags": ["START", "VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "floor",
+                "press": 4,
+                "results": [
+                    {
+                        "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "result": "granted"
+                    }
+                ]
+            }
+        }
+    ]
+}

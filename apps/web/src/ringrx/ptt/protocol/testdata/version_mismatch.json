@@ -1,0 +1,33 @@
+{
+    "name": "version_mismatch",
+    "spec": "1.0-d3",
+    "description": "A client speaks a major version the server does not support.",
+    "steps": [
+        {
+            "conn": "x",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "hello",
+                "v": "2.0",
+                "auth": {
+                    "openid_token": "oid-x"
+                },
+                "device_id": "dev-x",
+                "platform": "web",
+                "app": "1.12.36-rrx"
+            }
+        },
+        {
+            "conn": "x",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "error",
+                "code": "version",
+                "fatal": true,
+                "msg": "supported: 1.0"
+            }
+        }
+    ]
+}

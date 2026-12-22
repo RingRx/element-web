@@ -28,6 +28,7 @@ import windowStateKeeper from "electron-window-state";
 import { URL, fileURLToPath } from "node:url";
 
 import "./ipc.js";
+import "./ringrx/ptt.js"; // [ringrx] push-to-talk: global keys, forced release, on-air overlay
 import "./seshat.js";
 import "./settings.js";
 import "./badge.js";

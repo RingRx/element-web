@@ -1,0 +1,82 @@
+{
+    "name": "participation_out",
+    "spec": "1.0-d3",
+    "description": "Bob opts out of ward5; he stops getting its transmissions; Alice's outcome counts only members who are in.",
+    "steps": [
+        {
+            "conn": "bob",
+            "dir": "c2s",
+            "chan": "control",
+            "note": "client also sends com.ringrx.ptt.member",
+            "json": {
+                "t": "participation",
+                "room": "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "state": "out"
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "room",
+                "room": "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "name_ref": "hhNS2IvdgiSy8wkA",
+                "floor": "single",
+                "rx": "normal",
+                "max_talk_s": 60,
+                "hold_s": 12,
+                "allow_vad_close": true,
+                "participation": "out",
+                "squelch": null
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "target 1 = ward5 (registered earlier)",
+            "hex": "0101080009780100aa",
+            "frame": {
+                "type": "up",
+                "target": 1,
+                "press": 8,
+                "seq": 0,
+                "flags": ["START", "VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "no tx_start goes to Bob",
+            "json": {
+                "t": "floor",
+                "press": 8,
+                "results": [
+                    {
+                        "room": "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "result": "granted"
+                    }
+                ]
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "Bob is not counted; Dave is in and missed it",
+            "json": {
+                "t": "outcome",
+                "id": "01KD2P0000ALICE0000000002B",
+                "room": "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "in": 2,
+                "heard": 1,
+                "delayed": 0,
+                "woken": 0,
+                "missed": 1
+            }
+        }
+    ]
+}

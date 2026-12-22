@@ -72,6 +72,7 @@ import { CallStore } from "./stores/CallStore.ts";
 import { ModuleApi } from "./modules/Api.ts";
 import { endSignInSession } from "./ringrx/escrow";
 import { smsInit } from "./ringrx/sms"; // [ringrx]
+import { pttInit } from "./ringrx/ptt"; // [ringrx]
 
 const HOMESERVER_URL_KEY = "mx_hs_url";
 const ID_SERVER_URL_KEY = "mx_is_url";
@@ -1107,6 +1108,7 @@ async function startMatrixClient(
     ToastStore.sharedInstance().reset();
 
     smsInit(client); // [ringrx] text message rooms (ringrx/sms)
+    pttInit(client); // [ringrx] push-to-talk (ringrx/ptt)
     DialogOpener.instance.prepare(client);
     SDKContextClass.instance.notifier.start();
     UserActivity.sharedInstance().start();

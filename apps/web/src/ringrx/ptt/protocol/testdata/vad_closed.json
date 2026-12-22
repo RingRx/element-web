@@ -1,0 +1,75 @@
+{
+    "name": "vad_closed",
+    "spec": "1.0-d3",
+    "description": "A desktop tap-to-talk press is closed by the client's VAD.",
+    "steps": [
+        {
+            "conn": "carol",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "tap",
+            "hex": "0100140009780100aa",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 20,
+                "seq": 0,
+                "flags": ["START", "VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "floor",
+                "press": 20,
+                "results": [
+                    {
+                        "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "result": "granted"
+                    }
+                ]
+            }
+        },
+        {
+            "conn": "carol",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "1 s of silence after speech",
+            "hex": "0100143c12",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 20,
+                "seq": 60,
+                "flags": ["END", "VAD_CLOSED"],
+                "payload": ""
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "datagram",
+            "hex": "02153c02",
+            "frame": {
+                "type": "down",
+                "tx": 21,
+                "seq": 60,
+                "flags": ["END"],
+                "payload": ""
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "tx_end",
+                "tx": 21,
+                "reason": "vad_closed"
+            }
+        }
+    ]
+}

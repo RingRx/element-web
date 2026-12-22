@@ -39,6 +39,7 @@ function getPhasesForPhase(phase: IRightPanelCard["phase"]): RightPanelPhases[] 
         case RightPanelPhases.MemberList:
         case RightPanelPhases.PinnedMessages:
         case RightPanelPhases.RingRxTodos: // [ringrx]
+        case RightPanelPhases.RingRxPtt: // [ringrx]
             return [RightPanelPhases.RoomSummary];
         case RightPanelPhases.MemberInfo:
         case RightPanelPhases.ThreePidMemberInfo:

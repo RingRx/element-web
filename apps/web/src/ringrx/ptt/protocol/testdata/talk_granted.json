@@ -1,0 +1,191 @@
+{
+    "name": "talk_granted",
+    "spec": "1.0-d3",
+    "description": "Alice talks in ward4 (single floor); Bob hears it live; Alice gets the outcome.",
+    "steps": [
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "first frame is sent before any grant",
+            "hex": "0100010009780100aa",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 1,
+                "seq": 0,
+                "flags": ["START", "VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "talk-permit cue",
+            "json": {
+                "t": "floor",
+                "press": 1,
+                "results": [
+                    {
+                        "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "result": "granted"
+                    }
+                ]
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "tx_start",
+                "tx": 7,
+                "id": "01KD2P0000ALICE0000000001A",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "speaker": "@alice.acme:hs.example.test",
+                "route": "room",
+                "rx": "normal",
+                "selected": true,
+                "started_at": 1797962400000
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "presence",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "live": ["@alice.acme:hs.example.test", "@bob.acme:hs.example.test"],
+                "on_air": ["@alice.acme:hs.example.test"]
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "conversation",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "active": true,
+                "hold_until": 1797962412000
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "datagram",
+            "hex": "02070008780100aa",
+            "frame": {
+                "type": "down",
+                "tx": 7,
+                "seq": 0,
+                "flags": ["VOICE"],
+                "payload": "780100aa"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "datagram",
+            "hex": "0100010108780101aa",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 1,
+                "seq": 1,
+                "flags": ["VOICE"],
+                "payload": "780101aa"
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "datagram",
+            "hex": "02070108780101aa",
+            "frame": {
+                "type": "down",
+                "tx": 7,
+                "seq": 1,
+                "flags": ["VOICE"],
+                "payload": "780101aa"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "datagram",
+            "note": "terminator, empty payload",
+            "hex": "0100010202",
+            "frame": {
+                "type": "up",
+                "target": 0,
+                "press": 1,
+                "seq": 2,
+                "flags": ["END"],
+                "payload": ""
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "datagram",
+            "hex": "02070202",
+            "frame": {
+                "type": "down",
+                "tx": 7,
+                "seq": 2,
+                "flags": ["END"],
+                "payload": ""
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "tx_end",
+                "tx": 7,
+                "reason": "end"
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "hold renewed from the end",
+            "json": {
+                "t": "conversation",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "active": true,
+                "hold_until": 1797962412060
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "receipt",
+                "id": "01KD2P0000ALICE0000000001A",
+                "outcome": "live"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "outcome",
+                "id": "01KD2P0000ALICE0000000001A",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "in": 1,
+                "heard": 1,
+                "delayed": 0,
+                "woken": 0,
+                "missed": 0
+            }
+        }
+    ]
+}

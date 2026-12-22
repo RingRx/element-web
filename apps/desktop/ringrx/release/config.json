@@ -10,7 +10,8 @@
         "meet": true,
         "todos": true,
         "sms": true,
-        "trust_key_backup": true
+        "trust_key_backup": true,
+        "ptt": true
     },
     "branding": {
         "logo_link_url": "https://ringrx.com",

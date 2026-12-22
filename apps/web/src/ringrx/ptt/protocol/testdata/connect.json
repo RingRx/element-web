@@ -1,0 +1,122 @@
+{
+    "name": "connect",
+    "spec": "1.0-d3",
+    "description": "A web client connects with an Engine connect token, gets its rooms, selects one and pings.",
+    "steps": [
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "hello",
+                "v": "1.0",
+                "auth": {
+                    "openid_token": "oid-alice"
+                },
+                "device_id": "dev-alice-web",
+                "platform": "web",
+                "app": "1.12.36-rrx"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "welcome",
+                "v": "1.0",
+                "session": "s-alice",
+                "user": "@alice.acme:hs.example.test",
+                "resume": {
+                    "ticket": "rt-alice-1",
+                    "expires_at": 1797991200000
+                },
+                "ref_key": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY",
+                "now": 1797962400000,
+                "limits": {
+                    "max_targets": 30,
+                    "freshness_s": 10,
+                    "max_defer_s": 20,
+                    "vad_max_s": 30,
+                    "idle_s": 45,
+                    "max_frame": 1200
+                },
+                "rooms": [
+                    {
+                        "t": "",
+                        "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "name_ref": "0O4rvS4YrMgrtxz0",
+                        "floor": "single",
+                        "rx": "normal",
+                        "max_talk_s": 60,
+                        "hold_s": 12,
+                        "allow_vad_close": true,
+                        "participation": "in_alert",
+                        "squelch": null,
+                        "can_talk": true
+                    },
+                    {
+                        "t": "",
+                        "room": "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "name_ref": "hhNS2IvdgiSy8wkA",
+                        "floor": "single",
+                        "rx": "normal",
+                        "max_talk_s": 60,
+                        "hold_s": 12,
+                        "allow_vad_close": true,
+                        "participation": "in_quiet",
+                        "squelch": null,
+                        "can_talk": true
+                    }
+                ]
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "control",
+            "note": "target 0 is now ward4",
+            "json": {
+                "t": "select",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "room",
+                "room": "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "name_ref": "0O4rvS4YrMgrtxz0",
+                "floor": "single",
+                "rx": "normal",
+                "max_talk_s": 60,
+                "hold_s": 12,
+                "allow_vad_close": true,
+                "participation": "in_alert",
+                "squelch": null,
+                "can_talk": true,
+                "selected": true
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "ping",
+                "n": 1
+            }
+        },
+        {
+            "conn": "alice",
+            "dir": "s2c",
+            "chan": "control",
+            "json": {
+                "t": "pong",
+                "n": 1
+            }
+        }
+    ]
+}

@@ -1,0 +1,36 @@
+{
+    "name": "target_refused",
+    "spec": "1.0-d3",
+    "description": "A voice target names a room the user is out of; the server refuses that room.",
+    "steps": [
+        {
+            "conn": "bob",
+            "dir": "c2s",
+            "chan": "control",
+            "json": {
+                "t": "target_set",
+                "id": 2,
+                "rooms": [
+                    "!ward4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                    "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                ]
+            }
+        },
+        {
+            "conn": "bob",
+            "dir": "s2c",
+            "chan": "control",
+            "note": "ok is false; the target is not registered",
+            "json": {
+                "t": "target_result",
+                "id": 2,
+                "refused": [
+                    {
+                        "room": "!ward5AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                        "reason": "not_in"
+                    }
+                ]
+            }
+        }
+    ]
+}

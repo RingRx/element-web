@@ -35,6 +35,8 @@ const CHANNELS = [
     "homeserverUrl",
     "serverSupportedVersions",
     "showToast",
+    "ringrx-ptt", // [ringrx] push-to-talk (src/ringrx/ptt.ts)
+    "ringrx-ptt-event", // [ringrx]
 ];
 
 contextBridge.exposeInMainWorld("electron", {
