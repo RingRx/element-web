@@ -118,6 +118,8 @@ export function RingRxPttButton({ roomId }: { roomId: string }): JSX.Element | n
     } else if (state.status !== "connected") {
         label = state.status === "failed" ? `Push-to-talk unavailable (${state.error})` : "Push-to-talk is connecting…";
         disabled = true;
+    } else if (state.audioFailed) {
+        label = "Push-to-talk audio could not start: reload the page; if it persists, tell your administrator";
     } else if (state.micDenied) {
         label = "The microphone is blocked: allow it in the browser's site settings";
         disabled = true;

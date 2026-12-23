@@ -47,6 +47,8 @@ export interface ControllerState extends State {
     unsupported: boolean;
     /** The microphone was refused. */
     micDenied: boolean;
+    /** The microphone opened, or not, but the audio could not start (no worklet, no encoder). */
+    audioFailed: boolean;
     /** A tap-VAD press is open. */
     vadOpen: boolean;
 }
@@ -57,6 +59,7 @@ export class Controller {
     private readonly playout = new Playout();
     private unsupported = false;
     private micDenied = false;
+    private audioFailed = false;
     private vadOpen = false;
     private vadCap?: ReturnType<typeof setTimeout>;
     private pressing = false;
@@ -115,7 +118,13 @@ export class Controller {
         const s = this.session.getState();
         if (!this.snapshot || this.lastSession !== s) {
             this.lastSession = s;
-            this.snapshot = { ...s, unsupported: this.unsupported, micDenied: this.micDenied, vadOpen: this.vadOpen };
+            this.snapshot = {
+                ...s,
+                unsupported: this.unsupported,
+                micDenied: this.micDenied,
+                audioFailed: this.audioFailed,
+                vadOpen: this.vadOpen,
+            };
         }
         return this.snapshot;
     };
@@ -157,8 +166,15 @@ export class Controller {
             if (target === undefined && !(await this.select(room))) return;
             try {
                 await this.capture.open();
-            } catch {
-                this.micDenied = true;
+                this.micDenied = this.audioFailed = false;
+            } catch (e) {
+                // Only a refusal is the user's to fix; anything else is ours (logged, no PHI).
+                const name = (e as { name?: string })?.name;
+                if (name === "NotAllowedError" || name === "SecurityError") this.micDenied = true;
+                else {
+                    this.audioFailed = true;
+                    console.error("[ptt] the audio could not start", e);
+                }
                 this.touched();
                 return;
             }

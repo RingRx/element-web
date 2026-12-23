@@ -85,6 +85,7 @@ function connected(extra: Partial<ControllerState> = {}): ControllerState {
         waiting: 0,
         unsupported: false,
         micDenied: false,
+        audioFailed: false,
         vadOpen: false,
         selected: ROOM,
         ...extra,
@@ -148,6 +149,24 @@ describe("the talk button", () => {
             fake.set({ talking: undefined, hearing: { tx: 1, id: "01", room: ROOM, speaker: BOB, replay: false } }),
         );
         expect(screen.getByRole("button", { name: "Bob is talking" })).toHaveTextContent("Bob");
+    });
+
+    it("tells a blocked microphone apart from audio that could not start, and lets the user retry that", () => {
+        turnOn();
+        fake.state = connected({ micDenied: true });
+        const { unmount } = render(<RingRxPttButton roomId={ROOM} />);
+        fireEvent.pointerDown(screen.getByRole("button", { name: /microphone is blocked/ }), {
+            button: 0,
+            pointerId: 1,
+        });
+        expect(fake.press).not.toHaveBeenCalled();
+        unmount();
+
+        fake.state = connected({ audioFailed: true });
+        render(<RingRxPttButton roomId={ROOM} />);
+        const button = screen.getByRole("button", { name: /audio could not start/ });
+        fireEvent.pointerDown(button, { button: 0, pointerId: 1 });
+        expect(fake.press).toHaveBeenCalledWith(ROOM);
     });
 
     it("cannot talk when muted, and says until when", () => {

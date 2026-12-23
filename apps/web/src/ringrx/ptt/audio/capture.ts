@@ -21,16 +21,12 @@ export const FRAME_SAMPLES = 960;
 const MIC_IDLE_MS = 30000;
 
 /** The worklet's code, loaded from a Blob so that the build needs no change. */
-const WORKLET = `
-class RingRxPttTap extends AudioWorkletProcessor {
-    process(inputs) {
-        const ch = inputs[0] && inputs[0][0];
-        if (ch) this.port.postMessage(ch.slice(0));
-        return true;
-    }
-}
-registerProcessor("ringrx-ptt-tap", RingRxPttTap);
-`;
+/**
+ * The capture worklet (res/media/ringrx-ptt-tap.worklet.js, copied into the webapp's media/ folder).
+ * It is loaded from the app's own origin: the page's Content-Security-Policy (script-src 'self')
+ * refuses a worklet from a blob: or data: URL.
+ */
+export const WORKLET_PATH = "media/ringrx-ptt-tap.worklet.js";
 
 export interface CaptureSink {
     /** One Opus packet; voice: the VAD heard speech in it. */
@@ -84,11 +80,13 @@ export class Capture {
             audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
         const ctx = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: "interactive" });
-        const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
         try {
-            await ctx.audioWorklet.addModule(url);
-        } finally {
-            URL.revokeObjectURL(url);
+            await ctx.audioWorklet.addModule(new URL(WORKLET_PATH, document.baseURI).toString());
+        } catch (e) {
+            // Do not leave the microphone on (the browser shows it in use).
+            for (const track of stream.getTracks()) track.stop();
+            void ctx.close();
+            throw e;
         }
         const node = new AudioWorkletNode(ctx, "ringrx-ptt-tap", { numberOfInputs: 1, numberOfOutputs: 0 });
         ctx.createMediaStreamSource(stream).connect(node);

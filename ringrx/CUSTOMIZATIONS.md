@@ -333,6 +333,11 @@ checks with Synapse, and connects to `wss://<matrix host>/_ringrx/ptt/v1/ws` (`c
 Engine call. On a stack without the service, the talk button says that push-to-talk is
 connecting, only in rooms where someone turned it on.
 
+**The capture worklet** is a file of our own, `apps/web/res/media/ringrx-ptt-tap.worklet.js`, which
+the existing `media/**` copy puts in `webapp/media/` (no build change). It must come from the app's
+origin: the page's Content-Security-Policy (`script-src 'self'`) refuses a worklet from a `blob:`
+URL, which is how v1 first loaded it.
+
 **Keys and the desktop shell (W6).** Bindings are kept on the machine (local storage), set in the
 push-to-talk console: talk (selected room), talk straight into a room (a voice target: the selection
 does not change), select a room, stop. Keys need Ctrl, Alt or Super, or F13–F24, so typing never

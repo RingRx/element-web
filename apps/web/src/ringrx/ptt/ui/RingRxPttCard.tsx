@@ -70,6 +70,8 @@ function StatusLine(): JSX.Element | null {
     if (state.unsupported) text = "This browser cannot do push-to-talk. Use RingRx Chat for desktop, Chrome or Edge.";
     else if (state.status === "connecting" || state.status === "reconnecting") text = "Connecting…";
     else if (state.status === "failed") text = `Push-to-talk is not available for you (${state.error}).`;
+    else if (state.audioFailed)
+        text = "Push-to-talk audio could not start. Reload the page; if it persists, tell your administrator.";
     else if (state.micDenied) text = "The microphone is blocked. Allow it in the browser's site settings to talk.";
     return text ? <Text style={muted}>{text}</Text> : null;
 }
