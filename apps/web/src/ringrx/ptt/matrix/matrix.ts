@@ -187,13 +187,18 @@ export async function setSquelch(
     await client.sendStateEvent(roomId, SQUELCH_EVENT as never, content as never, `squelch:${user}`);
 }
 
+/** The settings to write. The keys that this client does not know (stuck_mic, or newer ones) stay. */
+function withPatch(current: Record<string, unknown>, patch: Partial<PttSettings>): PttSettings {
+    return { ...current, ...readSettings(current), ...patch };
+}
+
 /**
  * Turns PTT on: first the power levels (members set their own participation; moderators squelch;
  * the agent may write automatic squelches), then the settings.
  */
 export async function enablePtt(client: MatrixClient, room: Room, patch: Partial<PttSettings> = {}): Promise<void> {
     const current = room.currentState.getStateEvents(PTT_EVENT, "")?.getContent() ?? {};
-    const settings = { ...DEFAULT_SETTINGS, ...readSettings(current), ...patch, enabled: true };
+    const settings = withPatch(current, { ...patch, enabled: true });
     const pl = room.currentState.getStateEvents(EventType.RoomPowerLevels, "")?.getContent() ?? {};
     const events: Record<string, number> = { ...pl.events };
     const users: Record<string, number> = { ...pl.users };
@@ -209,8 +214,8 @@ export async function enablePtt(client: MatrixClient, room: Room, patch: Partial
 }
 
 export async function updateSettings(client: MatrixClient, room: Room, patch: Partial<PttSettings>): Promise<void> {
-    const current = readSettings(room.currentState.getStateEvents(PTT_EVENT, "")?.getContent());
-    await client.sendStateEvent(room.roomId, PTT_EVENT as never, { ...current, ...patch } as never, "");
+    const current = room.currentState.getStateEvents(PTT_EVENT, "")?.getContent() ?? {};
+    await client.sendStateEvent(room.roomId, PTT_EVENT as never, withPatch(current, patch) as never, "");
 }
 
 export async function disablePtt(client: MatrixClient, room: Room): Promise<void> {

@@ -14,6 +14,7 @@ import {
     MEMBER_EVENT,
     PTT_EVENT,
     SQUELCH_EVENT,
+    disablePtt,
     enablePtt,
     isPerson,
     mayConfigure,
@@ -26,6 +27,7 @@ import {
     setSquelch,
     squelchOf,
     transmissionOf,
+    updateSettings,
 } from "./matrix";
 
 const ME = "@jane:rrx.test";
@@ -144,6 +146,21 @@ describe("PTT in Matrix", () => {
         });
         expect(settings[1]).toBe(PTT_EVENT);
         expect(settings[2]).toMatchObject({ enabled: true, participation_default: "in_alert", floor: "single" });
+    });
+
+    it("keeps the settings that it does not know when it changes, turns off or turns on PTT", async () => {
+        const stuck_mic = { cuts: 6, window_s: 120, silent_s: 30 };
+        room.currentState.setStateEvents([state(PTT_EVENT, "", { enabled: true, max_talk_s: 60, stuck_mic })]);
+        const send = vi.mocked(client.sendStateEvent);
+        for (const [change, expected] of [
+            [() => updateSettings(client, room, { max_talk_s: 120 }), { enabled: true, max_talk_s: 120, stuck_mic }],
+            [() => disablePtt(client, room), { enabled: false, max_talk_s: 60, stuck_mic }],
+            [() => enablePtt(client, room), { enabled: true, max_talk_s: 60, stuck_mic }],
+        ] as const) {
+            send.mockClear();
+            await change();
+            expect(send).toHaveBeenLastCalledWith(ROOM, PTT_EVENT, expect.objectContaining(expected), "");
+        }
     });
 
     it("reads a recording's transmission", () => {
