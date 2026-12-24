@@ -72,7 +72,15 @@ Under `apps/web/res/` (webpack copies `themes/**` and `vector-icons/**` into the
 - `themes/ringrx/img/backgrounds/portal-bg.jpg`: sign-in background (check the stock
   photo licence: `CLIENT_BRANDING.md` open item 3)
 - `themes/ringrx/fonts/rubik-latin-{300,400,500}.woff2`: from the portal
-  (`ringrx_portal/v2/public/fonts/`)
+  (`ringrx_portal/v2/public/fonts/`); `rubik-latin-600.woff2` from `@fontsource/rubik`
+  5.3.1 (SIL OFL 1.1), for Element's semibold headings and names
+- `themes/ringrx/css/_ringrx.pcss`: the softphone v4 look that `config.json` cannot set (cards
+  on a grey ground, the navy rail, 6 px corners, navy active filter chip, white-initial
+  avatars, tinted bubbles). Imported by one `[ringrx]` line each in
+  `themes/light-custom/css/light-custom.pcss` and `themes/dark-custom/css/dark-custom.pcss`, so
+  it applies to the RingRx themes only. Its colours are the `ringrx-*` keys in the themes'
+  `colors` above. It targets Compound by class-name prefix (`[class*="_chat-filter_"]`,
+  `_avatar_`, `_button_`, `_line_`): check those at each Compound upgrade.
 - `vector-icons/*.png`: the RingRx mark at each size (also the logo MAS shows)
 
 ## Web

@@ -100,17 +100,42 @@
                         {
                             "font-family": "Rubik",
                             "font-weight": "300",
-                            "src": [{ "url": "themes/ringrx/fonts/rubik-latin-300.woff2", "format": "woff2" }]
+                            "src": [
+                                {
+                                    "url": "themes/ringrx/fonts/rubik-latin-300.woff2",
+                                    "format": "woff2"
+                                }
+                            ]
                         },
                         {
                             "font-family": "Rubik",
                             "font-weight": "400",
-                            "src": [{ "url": "themes/ringrx/fonts/rubik-latin-400.woff2", "format": "woff2" }]
+                            "src": [
+                                {
+                                    "url": "themes/ringrx/fonts/rubik-latin-400.woff2",
+                                    "format": "woff2"
+                                }
+                            ]
                         },
                         {
                             "font-family": "Rubik",
                             "font-weight": "500",
-                            "src": [{ "url": "themes/ringrx/fonts/rubik-latin-500.woff2", "format": "woff2" }]
+                            "src": [
+                                {
+                                    "url": "themes/ringrx/fonts/rubik-latin-500.woff2",
+                                    "format": "woff2"
+                                }
+                            ]
+                        },
+                        {
+                            "font-family": "Rubik",
+                            "font-weight": "600",
+                            "src": [
+                                {
+                                    "url": "themes/ringrx/fonts/rubik-latin-600.woff2",
+                                    "format": "woff2"
+                                }
+                            ]
                         }
                     ],
                     "general": "Rubik, sans-serif"
@@ -118,51 +143,133 @@
                 "colors": {
                     "accent-color": "#0364ff",
                     "primary-color": "#0364ff",
-                    "warning-color": "#d9360c",
+                    "warning-color": "#c8321f",
                     "sidebar-color": "#0f1222",
-                    "roomlist-background-color": "#fafbfc",
+                    "roomlist-background-color": "#ffffff",
                     "roomlist-text-color": "#0f1222",
                     "roomlist-text-secondary-color": "#535875",
-                    "roomlist-highlights-color": "#e8edf3",
-                    "roomlist-separator-color": "#e2e3e8",
+                    "roomlist-highlights-color": "#f5f6fa",
+                    "roomlist-separator-color": "#e8edf3",
                     "timeline-background-color": "#ffffff",
                     "timeline-text-color": "#0f1222",
                     "timeline-text-secondary-color": "#535875",
-                    "timeline-highlights-color": "#f5f6fa"
+                    "timeline-highlights-color": "#f5f6fa",
+                    "ringrx-ground": "#f5f6fa",
+                    "ringrx-card-border": "#e8edf3",
+                    "ringrx-chip-active": "#0f1222",
+                    "ringrx-chip-active-text": "#ffffff",
+                    "ringrx-own-bubble": "#e5efff",
+                    "ringrx-other-bubble": "#f5f6fa",
+                    "ringrx-note-background": "#fdf0dc",
+                    "ringrx-note-border": "#e8b979",
+                    "ringrx-note-text": "#b45309"
                 },
                 "compound": {
+                    "--cpd-font-family-sans": "Rubik, Inter, sans-serif",
                     "--cpd-color-bg-action-primary-rest": "#0364ff",
                     "--cpd-color-bg-action-primary-hovered": "#3683ff",
+                    "--cpd-color-bg-action-primary-pressed": "#0250cc",
                     "--cpd-color-text-action-accent": "#0364ff",
                     "--cpd-color-icon-accent-primary": "#0364ff",
                     "--cpd-color-bg-accent-rest": "#0364ff",
-                    "--cpd-color-bg-critical-primary": "#d9360c"
+                    "--cpd-color-bg-critical-primary": "#c8321f",
+                    "--cpd-color-text-critical-primary": "#c8321f",
+                    "--cpd-color-icon-critical-primary": "#c8321f",
+                    "--cpd-color-bg-action-tertiary-hovered": "#f5f6fa",
+                    "--cpd-color-bg-action-tertiary-selected": "#eef5ff",
+                    "--cpd-color-text-success-primary": "#0a8f52",
+                    "--cpd-color-icon-success-primary": "#0a8f52"
                 }
             },
             {
                 "name": "RingRx Dark",
                 "is_dark": true,
                 "fonts": {
+                    "faces": [
+                        {
+                            "font-family": "Rubik",
+                            "font-weight": "300",
+                            "src": [
+                                {
+                                    "url": "themes/ringrx/fonts/rubik-latin-300.woff2",
+                                    "format": "woff2"
+                                }
+                            ]
+                        },
+                        {
+                            "font-family": "Rubik",
+                            "font-weight": "400",
+                            "src": [
+                                {
+                                    "url": "themes/ringrx/fonts/rubik-latin-400.woff2",
+                                    "format": "woff2"
+                                }
+                            ]
+                        },
+                        {
+                            "font-family": "Rubik",
+                            "font-weight": "500",
+                            "src": [
+                                {
+                                    "url": "themes/ringrx/fonts/rubik-latin-500.woff2",
+                                    "format": "woff2"
+                                }
+                            ]
+                        },
+                        {
+                            "font-family": "Rubik",
+                            "font-weight": "600",
+                            "src": [
+                                {
+                                    "url": "themes/ringrx/fonts/rubik-latin-600.woff2",
+                                    "format": "woff2"
+                                }
+                            ]
+                        }
+                    ],
                     "general": "Rubik, sans-serif"
                 },
                 "colors": {
                     "accent-color": "#3683ff",
                     "primary-color": "#3683ff",
-                    "warning-color": "#ff6a45",
-                    "sidebar-color": "#24222a",
+                    "warning-color": "#ff6b57",
+                    "sidebar-color": "#0f1222",
                     "roomlist-background-color": "#2d2a33",
                     "roomlist-text-color": "#ffffff",
                     "roomlist-text-secondary-color": "#a5a7b6",
-                    "roomlist-highlights-color": "#3e3e4d",
+                    "roomlist-highlights-color": "#353440",
                     "roomlist-separator-color": "#3e3e4d",
                     "timeline-background-color": "#353440",
                     "timeline-text-color": "#ffffff",
                     "timeline-text-secondary-color": "#a5a7b6",
-                    "timeline-highlights-color": "#2d2a33"
+                    "timeline-highlights-color": "#2d2a33",
+                    "ringrx-ground": "#24222a",
+                    "ringrx-card-border": "#3e3e4d",
+                    "ringrx-chip-active": "#ffffff",
+                    "ringrx-chip-active-text": "#0f1222",
+                    "ringrx-own-bubble": "#34406b",
+                    "ringrx-other-bubble": "#2d2a33",
+                    "ringrx-note-background": "#3d3326",
+                    "ringrx-note-border": "#8a6a3a",
+                    "ringrx-note-text": "#f0a95a"
                 },
                 "compound": {
+                    "--cpd-font-family-sans": "Rubik, Inter, sans-serif",
+                    "--cpd-color-bg-canvas-default": "#2d2a33",
+                    "--cpd-color-bg-action-secondary-rest": "#2d2a33",
+                    "--cpd-color-bg-action-secondary-hovered": "#353440",
+                    "--cpd-color-bg-action-primary-rest": "#3683ff",
+                    "--cpd-color-bg-action-primary-hovered": "#5c9bff",
+                    "--cpd-color-bg-action-primary-pressed": "#2d70dd",
                     "--cpd-color-text-action-accent": "#80a4d6",
-                    "--cpd-color-icon-accent-primary": "#3683ff"
+                    "--cpd-color-icon-accent-primary": "#3683ff",
+                    "--cpd-color-bg-accent-rest": "#3683ff",
+                    "--cpd-color-text-critical-primary": "#ff6b57",
+                    "--cpd-color-icon-critical-primary": "#ff6b57",
+                    "--cpd-color-bg-action-tertiary-hovered": "#3e3e4d",
+                    "--cpd-color-bg-action-tertiary-selected": "#303652",
+                    "--cpd-color-text-success-primary": "#3ccf8e",
+                    "--cpd-color-icon-success-primary": "#3ccf8e"
                 }
             }
         ]

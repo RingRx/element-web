@@ -97,7 +97,7 @@ export function RingRxSmsBar({ room, replyToEvent }: { room: Room; replyToEvent?
                 font: "var(--cpd-font-body-sm-regular)",
                 color: "var(--cpd-color-text-secondary)",
                 borderRadius: "var(--cpd-space-2x)",
-                background: noteOn ? "var(--cpd-color-yellow-300)" : undefined,
+                background: noteOn ? "var(--ringrx-note-background, var(--cpd-color-yellow-300))" : undefined,
             }}
         >
             <div role="radiogroup" aria-label="Who gets this message" style={{ display: "flex", gap: "inherit" }}>

@@ -29,10 +29,11 @@ function Note({ mxEvent }: { mxEvent: MatrixEvent }): JSX.Element {
         <div
             className="mx_RingRxSmsNote"
             style={{
-                padding: "var(--cpd-space-1x) var(--cpd-space-2x)",
-                borderRadius: "var(--cpd-space-1x)",
-                borderInlineStart: "3px solid var(--cpd-color-yellow-900)",
-                background: "var(--cpd-color-yellow-300)",
+                // The theme's note colours (config.json, --ringrx-note-*), else Compound's yellow.
+                padding: "var(--cpd-space-2x) var(--cpd-space-3x)",
+                borderRadius: "var(--cpd-space-3x)",
+                border: "1px dashed var(--ringrx-note-border, var(--cpd-color-yellow-900))",
+                background: "var(--ringrx-note-background, var(--cpd-color-yellow-300))",
             }}
         >
             <TextualBodyFactory mxEvent={mxEvent} />

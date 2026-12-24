@@ -1,0 +1,173 @@
+/*
+Copyright 2026 RingRx
+
+SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+Please see LICENSE files in the repository root for full details.
+*/
+
+/*
+ * [ringrx] The softphone v4 look for RingRx Chat: what config.json cannot set.
+ *
+ * Imported once, last, by the two custom theme entry files (light-custom.pcss and dark-custom.pcss),
+ * so it applies to "RingRx" and "RingRx Dark" only and sits in the app-web layer, above Compound
+ * and the shared components. Colours come from the theme's `colors` in config.json (the
+ * --ringrx-* variables), so this file holds shapes and structure, and both themes share it.
+ *
+ * Hooks used, in order of how stable they are: Element's mx_ classes, Compound's data-
+ * attributes, then Compound's class name prefixes ([class*="_chat-filter_"]). The prefixes are
+ * the part most likely to change when Compound is upgraded: check them at each rebase.
+ */
+
+/* The custom properties used here are set at run time from config.json by src/theme.ts, as in
+   light-custom/css/_custom.pcss, so the linter cannot know them. */
+/* stylelint-disable csstools/value-no-unknown-custom-properties */
+
+/* ---------- Cards on a grey ground ---------- */
+
+.mx_MatrixChat,
+.mx_MatrixChat > :not(.mx_SpacePanel),
+.mx_LeftPanel_panel,
+.mx_RoomView_wrapper,
+.mx_RoomView,
+.mx_MainSplit,
+.mx_Separator {
+    background-color: var(--ringrx-ground);
+}
+
+/* The room list */
+.mx_LeftPanel_panel .mx_LeftPanel {
+    margin: var(--cpd-space-3x) 0 var(--cpd-space-3x) var(--cpd-space-3x);
+    height: calc(100% - 2 * var(--cpd-space-3x));
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgb(15 18 34 / 6%);
+    overflow: hidden;
+    background-color: var(--roomlist-background-color);
+}
+
+/* The room: header, timeline and composer */
+.mx_MainSplit > .mx_RoomView_body {
+    margin: var(--cpd-space-3x) var(--cpd-space-3x) var(--cpd-space-3x) 0;
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgb(15 18 34 / 6%);
+    overflow: hidden;
+    background-color: var(--timeline-background-color);
+}
+
+/* The right panel (room info, members, threads) */
+.mx_MainSplit > .mx_RightPanel_ResizeWrapper {
+    padding: var(--cpd-space-3x) var(--cpd-space-3x) var(--cpd-space-3x) 0;
+    box-sizing: border-box;
+
+    .mx_RightPanel {
+        border-left: none;
+        border-radius: 6px;
+        box-shadow: 0 1px 2px rgb(15 18 34 / 6%);
+        background-color: var(--roomlist-background-color);
+    }
+}
+
+/* Home page and other full views in the room column */
+.mx_RoomView_wrapper > .mx_HomePage,
+.mx_RoomView_wrapper > .mx_SpaceRoomView {
+    margin: var(--cpd-space-3x) var(--cpd-space-3x) var(--cpd-space-3x) 0;
+    border-radius: 6px;
+    background-color: var(--timeline-background-color);
+}
+
+/* ---------- The rail (space panel): navy in both themes ---------- */
+
+/* Element's newer space panel ignores sidebar-color, so set it here, and turn the colours it
+   uses (Compound's and Element's own) light inside the rail only. Menus and tooltips open
+   outside it and keep the theme's colours. */
+.mx_SpacePanel {
+    background-color: var(--sidebar-color);
+    border-right: none;
+
+    --activeBackground-color: rgb(255 255 255 / 14%);
+    --activeBorder-color: #ffffff;
+    --primary-content: #ffffff;
+    --secondary-content: #c4c6d3;
+    --tertiary-content: #a5a7b6;
+    --roomlist-highlights-color: rgb(255 255 255 / 14%);
+    --background: var(--sidebar-color);
+    --cpd-color-text-primary: #ffffff;
+    --cpd-color-text-secondary: #c4c6d3;
+    --cpd-color-icon-primary: #ffffff;
+    --cpd-color-icon-secondary: #c4c6d3;
+    --cpd-color-icon-tertiary: #a5a7b6;
+    --cpd-color-bg-subtle-primary: rgb(255 255 255 / 10%);
+    --cpd-color-bg-subtle-secondary: rgb(255 255 255 / 6%);
+    --cpd-color-bg-action-tertiary-hovered: rgb(255 255 255 / 10%);
+    --cpd-color-bg-action-tertiary-selected: rgb(255 255 255 / 14%);
+    --cpd-color-bg-canvas-default: var(--sidebar-color);
+}
+
+/* ---------- Shapes: 6 px corners; chips and badges stay pills ---------- */
+
+[class*="_button_"][data-kind],
+.mx_AccessibleButton_hasKind:not(.mx_AccessibleButton_kind_link, .mx_AccessibleButton_kind_link_inline) {
+    border-radius: 6px;
+}
+
+.mx_RoomListItemView [class*="_container_"] {
+    border-radius: 6px;
+}
+
+/* The composer box */
+.mx_MessageComposer_wrapper {
+    border-radius: 6px;
+}
+
+/* ---------- Filter chips: the active one is navy, buttons stay blue ---------- */
+
+[class*="_chat-filter_"][aria-selected="true"] {
+    border-color: var(--ringrx-chip-active);
+    background: var(--ringrx-chip-active);
+    color: var(--ringrx-chip-active-text);
+}
+
+/* ---------- Avatars: white initials on strong colours, as the softphone ---------- */
+
+/* Element has 6 avatar colours; these are 6 of the softphone's 8. The colour still comes
+   from the Matrix user ID, so a person can have a different colour than in the softphone. */
+[class*="_avatar-imageless_"] {
+    --cpd-avatar-color: #ffffff;
+}
+
+[class*="_avatar_"][data-color="1"] {
+    --cpd-avatar-bg: #0364ff;
+}
+
+[class*="_avatar_"][data-color="2"] {
+    --cpd-avatar-bg: #6a3fd0;
+}
+
+[class*="_avatar_"][data-color="3"] {
+    --cpd-avatar-bg: #0f766e;
+}
+
+[class*="_avatar_"][data-color="4"] {
+    --cpd-avatar-bg: #b45309;
+}
+
+[class*="_avatar_"][data-color="5"] {
+    --cpd-avatar-bg: #be123c;
+}
+
+[class*="_avatar_"][data-color="6"] {
+    --cpd-avatar-bg: #475569;
+}
+
+/* ---------- Bubbles: own messages in a blue tint ---------- */
+
+/* A tint, not the softphone's solid blue: Element draws replies, code, files, link previews,
+   timestamps and SMS delivery status inside the bubble, all styled for a light bubble. */
+.mx_EventTile {
+    --event-tile-bubble-self-background: var(--ringrx-own-bubble);
+    --event-tile-bubble-other-background: var(--ringrx-other-bubble);
+}
+
+/* An internal note is its own amber card (RingRxSmsMessage), not a note inside a bubble. */
+.mx_EventTile :is(.mx_EventTile_line, [class*="_line_"]):has(.mx_RingRxSmsNote) {
+    background: transparent;
+}
