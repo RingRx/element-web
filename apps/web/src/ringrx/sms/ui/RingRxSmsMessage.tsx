@@ -20,7 +20,7 @@ import {
 
 import { useMatrixClientContext } from "../../../contexts/MatrixClientContext";
 import { TextualBodyFactory } from "../../../components/views/messages/TextualBodyFactory";
-import { isNote, smsReports, smsStatus } from "../matrix";
+import { isNote, loadSmsReports, smsReports, smsStatus } from "../matrix";
 import { type SmsStatus } from "../protocol";
 
 /** The label of a note is part of its words. */
@@ -66,6 +66,8 @@ function Status({ mxEvent, room }: { mxEvent: MatrixEvent; room: Room | null }):
             update();
         };
         listen();
+        // Reports the first sync dropped (after a fresh sign-in) come from the server.
+        void loadSmsReports(room, mxEvent);
         mxEvent.on(MatrixEventEvent.RelationsCreated, listen);
         mxEvent.on(MatrixEventEvent.LocalEventIdReplaced, listen);
         mxEvent.on(MatrixEventEvent.Status, update);

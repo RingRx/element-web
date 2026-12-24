@@ -5,12 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 Please see LICENSE files in the repository root for full details.
 */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventStatus, type MatrixEvent, type RoomMember } from "matrix-js-sdk/src/matrix";
 
 import SdkConfig from "../../SdkConfig";
 import { BOT, GHOST, ME, enable, makeRoom, message, status } from "./fixtures";
-import { canRemoveFromSms, customerName, removeFromSms, smsRoom, smsStatus } from "./matrix";
+import {
+    canRemoveFromSms,
+    customerName,
+    loadSmsReports,
+    removeFromSms,
+    resetSmsReports,
+    smsRoom,
+    smsStatus,
+} from "./matrix";
 
 describe("matrix", () => {
     beforeEach(() => enable());
@@ -96,6 +104,58 @@ describe("matrix", () => {
                 { action: "remove", user_id: "@bob:rrx.test" },
                 { prefix: "/_matrix/client/v3" },
             );
+        });
+    });
+
+    // After a fresh sign-in the first sync drops reports whose message was not loaded yet.
+    describe("loadSmsReports", () => {
+        afterEach(() => resetSmsReports());
+        const HOUR_AGO = Date.now() - 3_600_000;
+
+        function roomWith(reports: MatrixEvent[]): {
+            room: ReturnType<typeof makeRoom>;
+            relations: ReturnType<typeof vi.fn>;
+            aggregate: ReturnType<typeof vi.fn>;
+        } {
+            const room = makeRoom();
+            const relations = vi.fn().mockResolvedValue({ events: reports });
+            const aggregate = vi.fn().mockResolvedValue(undefined);
+            Object.assign(room.client, { relations });
+            Object.assign(room, {
+                getUnfilteredTimelineSet: () => "set",
+                relations: { getChildEventsForEvent: () => undefined, aggregateChildEvent: aggregate },
+            });
+            return { room, relations, aggregate };
+        }
+
+        it("asks the server once for a text that shows no report, and files what it gets under it", async () => {
+            const report = status("delivered", HOUR_AGO + 5);
+            const { room, relations, aggregate } = roomWith([report]);
+            const text = message({ msgtype: "m.text", body: "hi" }, ME, HOUR_AGO);
+
+            await loadSmsReports(room, text);
+            await loadSmsReports(room, text);
+
+            expect(relations).toHaveBeenCalledTimes(1);
+            expect(relations).toHaveBeenCalledWith(room.roomId, "$text", "m.reference", "com.ringrx.sms.status");
+            expect(aggregate).toHaveBeenCalledWith(report, "set", text);
+        });
+
+        it("asks nothing for a text just sent, a note, or the customer's message", async () => {
+            const { room, relations } = roomWith([]);
+            await loadSmsReports(room, message({ msgtype: "m.text", body: "hi" }));
+            await loadSmsReports(room, message({ msgtype: "com.ringrx.sms.note", body: "n" }, ME, HOUR_AGO));
+            await loadSmsReports(room, message({ msgtype: "m.text", body: "hi" }, GHOST, HOUR_AGO));
+            expect(relations).not.toHaveBeenCalled();
+        });
+
+        it("asks again later when the server could not be reached", async () => {
+            const { room, relations } = roomWith([]);
+            relations.mockRejectedValueOnce(new Error("offline"));
+            const text = message({ msgtype: "m.text", body: "hi" }, ME, HOUR_AGO);
+            await loadSmsReports(room, text);
+            await loadSmsReports(room, text);
+            expect(relations).toHaveBeenCalledTimes(2);
         });
     });
 });

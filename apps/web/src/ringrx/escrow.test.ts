@@ -24,6 +24,7 @@ import {
     resetEscrowState,
     storeTypedKey,
     unlockWithEscrow,
+    waitUntilSignedByOwner,
 } from "./escrow";
 
 const accessSecretStorage = vi.fn(async (func: () => Promise<void>) => func());
@@ -64,9 +65,11 @@ function makeClient(
         loadSessionBackupPrivateKeyFromSecretStorage: vi.fn().mockResolvedValue(undefined),
         restoreKeyBackup: vi.fn().mockResolvedValue(undefined),
         getCrossSigningKeyId: vi.fn().mockResolvedValue("master-key"),
+        getDeviceVerificationStatus: vi.fn().mockResolvedValue({ signedByOwner: true }),
     };
     return {
         getSafeUserId: () => "@alice:dev.example.com",
+        getDeviceId: () => "NEWDEVICE",
         getDomain: () => "dev.example.com",
         isGuest: () => false,
         getAuthMetadata: vi.fn().mockResolvedValue({ issuer: "https://auth.dev.example.com/" }),
@@ -74,7 +77,9 @@ function makeClient(
         http: { authedRequest: vi.fn() },
         secretStorage: {
             hasKey: vi.fn().mockResolvedValue(overrides.hasRecovery ?? true),
-            getDefaultKeyId: vi.fn().mockResolvedValue(overrides.defaultKeyId === undefined ? "KEYID" : overrides.defaultKeyId),
+            getDefaultKeyId: vi
+                .fn()
+                .mockResolvedValue(overrides.defaultKeyId === undefined ? "KEYID" : overrides.defaultKeyId),
             getKey: vi.fn().mockResolvedValue(["KEYID", { algorithm: "m.secret_storage.v1.aes-hmac-sha2" }]),
             checkKey: vi.fn().mockResolvedValue(overrides.keyMatches ?? true),
         },
@@ -134,9 +139,7 @@ describe("ringrx escrow", () => {
 
         it("asks the Engine only once per page session", async () => {
             const client = makeClient();
-            vi.mocked(client.http.authedRequest).mockRejectedValue(
-                new MatrixError({ errcode: "M_FORBIDDEN" }, 403),
-            );
+            vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_FORBIDDEN" }, 403));
             expect(await unlockWithEscrow(client)).toBe(false);
             expect(await unlockWithEscrow(client)).toBe(false);
             expect(client.http.authedRequest).toHaveBeenCalledTimes(1);
@@ -278,14 +281,18 @@ describe("ringrx escrow", () => {
             crypto.getCrossSigningStatus = vi.fn().mockResolvedValue({
                 privateKeysCachedLocally: { masterKey: true, selfSigningKey: true, userSigningKey: true },
             });
-            crypto.createRecoveryKeyFromPassphrase = vi.fn().mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
+            crypto.createRecoveryKeyFromPassphrase = vi
+                .fn()
+                .mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
             crypto.bootstrapSecretStorage = vi.fn().mockResolvedValue(undefined);
             (client as any).setAccountData = vi.fn().mockResolvedValue(undefined);
             vi.mocked(client.http.authedRequest).mockResolvedValue(undefined);
 
             expect(handleDeviceState(client, "ok", vi.fn())).toBe(false);
             await vi.waitFor(() => expect(escrowHoldsKey(client)).toBe(true));
-            expect(crypto.bootstrapSecretStorage).toHaveBeenCalledWith(expect.objectContaining({ setupNewSecretStorage: true }));
+            expect(crypto.bootstrapSecretStorage).toHaveBeenCalledWith(
+                expect.objectContaining({ setupNewSecretStorage: true }),
+            );
         });
 
         it("ignores a key that is not the account's default secret storage key", async () => {
@@ -313,7 +320,11 @@ describe("ringrx escrow", () => {
                 undefined,
                 { key_id: "KEYID", recovery_key: RECOVERY_KEY },
                 // 204 has no body: not read as JSON
-                expect.objectContaining({ baseUrl: "https://dev.example.com", prefix: "/synapse", rawResponseBody: true }),
+                expect.objectContaining({
+                    baseUrl: "https://dev.example.com",
+                    prefix: "/synapse",
+                    rawResponseBody: true,
+                }),
             );
             expect(escrowedSecretStorageKey(client, "KEYID")).toEqual(KEY);
         });
@@ -326,7 +337,9 @@ describe("ringrx escrow", () => {
             crypto.getCrossSigningStatus = vi.fn().mockResolvedValue({
                 privateKeysCachedLocally: { masterKey: true, selfSigningKey: true, userSigningKey: true },
             });
-            crypto.createRecoveryKeyFromPassphrase = vi.fn().mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
+            crypto.createRecoveryKeyFromPassphrase = vi
+                .fn()
+                .mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
             crypto.bootstrapSecretStorage = vi.fn().mockResolvedValue(undefined);
             (client as any).setAccountData = vi.fn().mockResolvedValue(undefined);
             vi.mocked(client.http.authedRequest).mockResolvedValue(undefined);
@@ -391,7 +404,9 @@ describe("ringrx escrow", () => {
         it("protects messages on request with a new key", async () => {
             const client = makeClient();
             const crypto = client.getCrypto() as any;
-            crypto.createRecoveryKeyFromPassphrase = vi.fn().mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
+            crypto.createRecoveryKeyFromPassphrase = vi
+                .fn()
+                .mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
             crypto.bootstrapSecretStorage = vi.fn().mockResolvedValue(undefined);
             (client as any).setAccountData = vi.fn().mockResolvedValue(undefined);
             vi.mocked(client.http.authedRequest).mockResolvedValue(undefined);
@@ -402,7 +417,9 @@ describe("ringrx escrow", () => {
         it("reports a failed store from the button", async () => {
             const client = makeClient();
             const crypto = client.getCrypto() as any;
-            crypto.createRecoveryKeyFromPassphrase = vi.fn().mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
+            crypto.createRecoveryKeyFromPassphrase = vi
+                .fn()
+                .mockResolvedValue({ privateKey: KEY, encodedPrivateKey: RECOVERY_KEY });
             crypto.bootstrapSecretStorage = vi.fn().mockResolvedValue(undefined);
             (client as any).setAccountData = vi.fn().mockResolvedValue(undefined);
             vi.mocked(client.http.authedRequest).mockRejectedValue(new MatrixError({ errcode: "M_UNKNOWN" }, 503));
@@ -422,6 +439,27 @@ describe("ringrx escrow", () => {
             } finally {
                 vi.useRealTimers();
             }
+        });
+    });
+
+    // Sent at once after sign-in, a message carried this device's keys without the signature.
+    describe("waitUntilSignedByOwner", () => {
+        it("returns once the crypto store shows this device as signed", async () => {
+            const client = makeClient();
+            const crypto = client.getCrypto() as any;
+            crypto.getDeviceVerificationStatus
+                .mockResolvedValueOnce({ signedByOwner: false })
+                .mockResolvedValueOnce({ signedByOwner: true });
+            expect(await waitUntilSignedByOwner(client, 5, 0)).toBe(true);
+            expect(crypto.getDeviceVerificationStatus).toHaveBeenCalledWith("@alice:dev.example.com", "NEWDEVICE");
+            expect(crypto.getDeviceVerificationStatus).toHaveBeenCalledTimes(2);
+        });
+
+        it("gives up after the last try, so the app still opens", async () => {
+            const client = makeClient();
+            (client.getCrypto() as any).getDeviceVerificationStatus.mockResolvedValue({ signedByOwner: false });
+            expect(await waitUntilSignedByOwner(client, 3, 0)).toBe(false);
+            expect((client.getCrypto() as any).getDeviceVerificationStatus).toHaveBeenCalledTimes(3);
         });
     });
 });

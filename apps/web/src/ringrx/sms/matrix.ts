@@ -107,6 +107,42 @@ export function smsReports(room: Room | null | undefined, event: MatrixEvent): R
     return room?.relations.getChildEventsForEvent(event.getId()!, RelationType.Reference, SMS_STATUS_EVENT);
 }
 
+/** Messages whose reports were asked of the server in this session. */
+const reportsAsked = new Set<string>();
+
+/**
+ * Asks the server for the bot's reports about a text that shows none, once per session, and files
+ * them under it. Needed after a fresh sign-in: with threads on, the SDK drops a relation whose
+ * message is not loaded yet (Room.eventShouldLiveIn: it may belong to an unknown thread), and the
+ * first sync brings reports newer than their messages. Filing a report wakes the Status display
+ * (RelationsCreated). In an encrypted room the SDK decrypts and keeps only the status type.
+ */
+export async function loadSmsReports(
+    room: Room | null | undefined,
+    event: MatrixEvent,
+    now = Date.now(),
+): Promise<void> {
+    const sms = smsRoom(room);
+    const id = event.getId();
+    if (!sms || !room || !id || event.status !== null || reportsAsked.has(id) || !isOutgoing(room, sms, event)) return;
+    // A text just sent: its reports come with the sync, after it.
+    if (now - event.getTs() < 60_000) return;
+    if (smsReports(room, event)?.getRelations().length) return;
+    reportsAsked.add(id);
+    try {
+        const { events } = await room.client.relations(room.roomId, id, RelationType.Reference, SMS_STATUS_EVENT);
+        const timelineSet = room.getUnfilteredTimelineSet();
+        await Promise.all(events.map((report) => room.relations.aggregateChildEvent(report, timelineSet, event)));
+    } catch {
+        reportsAsked.delete(id); // offline: ask again the next time it is shown
+    }
+}
+
+/** For tests. */
+export function resetSmsReports(): void {
+    reportsAsked.clear();
+}
+
 /** What became of a text, or null when there is nothing to show. */
 export function smsStatus(room: Room | null | undefined, event: MatrixEvent, now = Date.now()): SmsStatus | null {
     const sms = smsRoom(room);

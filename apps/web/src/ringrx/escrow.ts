@@ -392,6 +392,34 @@ async function askToSignInAgain(): Promise<boolean> {
  * and to restore the key backup. Returns true when the device is verified, so the
  * "Confirm your identity" screen can be skipped; false to fall back to it.
  */
+/**
+ * Waits until the crypto store shows this device as signed by its owner, up to `tries` checks.
+ * A message sent before that carries this device's keys without the signature. Once the device
+ * is deleted at sign-out, later sign-ins read it through the stored (dehydrated) device and
+ * cannot check again, so the message shows "Encrypted by a device not verified by its owner"
+ * for good (seen on dev, 2026-12-24: send at once after sign-in, sign out, sign in).
+ */
+export async function waitUntilSignedByOwner(client: MatrixClient, tries = 10, delayMs = 1000): Promise<boolean> {
+    const crypto = client.getCrypto();
+    const deviceId = client.getDeviceId();
+    if (!crypto || !deviceId) return false;
+    const me = client.getSafeUserId();
+    for (let i = 0; i < tries; i++) {
+        try {
+            const status = await crypto.getDeviceVerificationStatus(me, deviceId);
+            if (status?.signedByOwner) {
+                if (i > 0) logger.info(`this device shows as signed after ${i} s`);
+                return true;
+            }
+        } catch (e) {
+            logger.warn(`could not check this device: ${describe(e)}`);
+        }
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+    logger.warn(`this device does not show as signed after ${tries} s; opening anyway`);
+    return false;
+}
+
 export async function unlockWithEscrow(client: MatrixClient): Promise<boolean> {
     if (!escrowEnabled() || client.isGuest()) return false;
     const crypto = client.getCrypto();
@@ -433,6 +461,8 @@ export async function unlockWithEscrow(client: MatrixClient): Promise<boolean> {
         }
         const verified = Boolean(await crypto.getCrossSigningKeyId());
         logger.info(`device ${verified ? "verified" : "not verified"} with the recovery key`);
+        // The app opens when this returns: hold it until this device shows as signed.
+        if (verified) await waitUntilSignedByOwner(client);
         return verified;
     } catch (e) {
         logger.warn(`unlock with the escrowed key failed: ${describe(e)}`);
